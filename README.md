@@ -84,8 +84,9 @@ Repositorio con guías resueltas, resúmenes, parciales y talleres de mi cursada
 | -------------- | --------------- |
 | [2026-2C](isw/segundos-parciales/2026-2C)| Agentic Code.|
 | [2025-2C](isw/segundos-parciales/2025-2C) | TarjetaBAJE. |
-|[2025-1C](isw/segundos-parciales/2025-1C/)| Pintor.|
-|[2024-2C](isw/segundos-parciales/2024-2C/)| Aterrizar.com.|
+| [2025-2C-Recu](isw/segundos-parciales/2024-2C/)| Aterrizar.com.|
+| [2025-1C](isw/segundos-parciales/2025-1C/)| Pintor.|
+| [2024-2C](isw/segundos-parciales/2024-2C/)| Pacman. |
 | [2021-1C](isw/segundos-parciales/2021-1C) | Truco. |
 | [2021-2C](isw/segundos-parciales/2021-2C) | SmartBuilding. |
 
