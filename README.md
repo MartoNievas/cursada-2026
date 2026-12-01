@@ -87,6 +87,7 @@ Repositorio con guías resueltas, resúmenes, parciales y talleres de mi cursada
 | [2025-2C-Recu](isw/segundos-parciales/2024-2C/)| Aterrizar.com.|
 | [2025-1C](isw/segundos-parciales/2025-1C/)| Pintor.|
 | [2024-2C](isw/segundos-parciales/2024-2C/)| Pacman. |
+| [2023-2C](isw/segundos-parciales/2023-2C) | MineField. |
 | [2021-1C](isw/segundos-parciales/2021-1C) | Truco. |
 | [2021-2C](isw/segundos-parciales/2021-2C) | SmartBuilding. |
 
@@ -110,7 +111,7 @@ Repositorio con guías resueltas, resúmenes, parciales y talleres de mi cursada
 | Nombre | Descripción |
 | -------------- | --------------- |
 | [Teorica 0 — Bash, Makefile, POSIX y C ](sistemas-operativos/teoricas/teo0-intro.md) | Bash scripting, Uso del makefile y Programacion básica en C. |
-| [Teorica 1 — Procesos y API del SO](sistemas-operativos/teoricas/teo1-procesos.md) | Syscalls, procesos. |
+| [Teorica 1 — Procesos y API del SO](sistemas-operativos/teoricas/teo1-procesos-y-threads.md) | Syscalls, Threads y Procesos. |
 | [Teorica 2 — IPC](sistemas-operativos/teoricas/teo2-ipc.md) | InterProcess Comunication, Sockets, Pipes, etc.  |
 | [Teorica 3 — Scheduling](sistemas-operativos/teoricas/teo3-scheduling.md) | Politicas, algortimos y tipos de schedulers. |
 | [Teorica 4 — Sincronizacion entre procesos p1](sistemas-operativos/teoricas/teo4-sincronizacion-p1.md)|Semaforos, Condiciones de carrera, Deadlocks y Sincronizacion en tre procesos. |
