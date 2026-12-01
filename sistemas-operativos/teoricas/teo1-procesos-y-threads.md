@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Procesos y threads
+## 1. Procesos
 
 Un **programa** es una secuencia de pasos escrita en algún lenguaje (C, Python, ensamblador, etc.) que eventualmente se compila en **código objeto** (lenguaje de máquina). Cuando ese programa se pone a ejecutar en la CPU, tenemos un **proceso**.
 
@@ -41,32 +41,6 @@ Visto desde la memoria, un proceso está compuesto por:
 - **Ejecutar en la CPU** (operaciones entre registros y memoria)
 - **Hacer system calls** (llamadas al kernel)
 - **Realizar E/S** (entrada/salida a dispositivos)
-
-### 1.3 Threads vs Procesos
-
-#### Proceso (concurrencia con varios procesos)
-- Cada proceso tiene su **propio espacio de memoria**
-- Aislamiento total: un proceso no puede acceder a la memoria de otro
-- Mayor overhead en context switch
-- Comunicación requiere IPC (pipes, sockets, memoria compartida)
-
-#### Thread (hilo de ejecución)
-- Múltiples threads **comparten** el espacio de memoria del proceso
-- Cada thread tiene sus propios **registros** y **stack**
-- Menor overhead en context switch
-- Comunicación directa a través de variables compartidas (pero requiere sincronización)
-
-```
-Proceso con 3 threads:
-┌──────────────────────────────────────────────────┐
-│ Espacio de dirs.  │Reg+Stack│Reg+Stack│Reg+Stack │
-│ Archivos          │ Thread1 │ Thread2 │ Thread3  │
-├──────────────────────────────────────────────────┤
-│ Código (compartido por todos los threads)        │
-├──────────────────────────────────────────────────┤
-│ Datos (compartidos por todos los threads)        │
-└──────────────────────────────────────────────────┘
-```
 
 ---
 
@@ -222,8 +196,6 @@ Para la Implementación de procesos, el sistema operativo mantiene una tabla (un
 | Tiempo de CPU de los procesos hijos | | |
 | Tiempo de la próxima alarma | | |
 
-Cuando un proceso deja de ejecutar, el sistema operativo guarda su contexto de CPU, incluidos el contador de programa, el puntero de pila y los registros. Al volver a darle la CPU, restaura ese contexto para que el proceso continúe desde donde quedó. El sistema operativo también mantiene información sobre su memoria, sus archivos abiertos y su planificación. Los campos exactos del PCB dependen de cada sistema.
-
 ---
 
 ## 4. Planificación y uso de la CPU
@@ -276,8 +248,6 @@ Para cambiar de proceso en la CPU, el SO debe:
 4. Poner el valor del IP del nuevo proceso
 
 > El estado de cada proceso se guarda en una estructura llamada **PCB (Process Control Block)**.
-
-Por ejemplo, el proceso A está ejecutando cuando el disco genera una interrupción para avisar que terminó una operación de E/S del proceso B. El sistema operativo guarda el contexto de A y la rutina de servicio de la interrupción pasa a B de **bloqueado** a **listo**. Al terminar de atender la interrupción, A puede continuar o el scheduler puede elegir otro proceso listo, como B. Si elige a B, el sistema operativo restaura el contexto de B y le da la CPU.
 
 **El tiempo de context switch es tiempo muerto** — el sistema no está haciendo trabajo productivo. Esto tiene dos consecuencias importantes:
 
@@ -351,16 +321,114 @@ if (resultado > 0 && FD_ISSET(fd, &lectura)) {
 }
 // Mientras tanto, podemos hacer otras cosas
 ```
+---
+
+## 6. Threads
+
+En los sistemas tradicionales, cada proceso tiene un espacio de direccionesy un unico thread. Sin embargo en muchas situaciones resulta util tener mulplies threads de control en el mismo espacio de direcciones ejecutandose en cuasi-paralelo.
+
+### 6.1 Uso de los threads
+
+La razón principal para usar threads (hilos) es que permiten realizar varias actividades de forma concurrente dentro de un mismo proceso. Si un thread queda bloqueado esperando una operación de E/S, otro puede seguir ejecutándose, incluso en un sistema con un solo núcleo. Los threads comparten el espacio de direcciones del proceso y cada uno tiene su propia pila y sus propios registros.
+
+Una segunda razón es que crear y destruir threads suele ser más barato que crear y destruir procesos, porque los threads reutilizan recursos del proceso, como su espacio de direcciones.
+
+Una tercera razón es que pueden mejorar el rendimiento cuando la aplicación combina mucho cómputo con mucha E/S. Mientras un thread espera que termine una operación de E/S, otro puede aprovechar la CPU para hacer cálculos.
+
+Por ejemplo, en un editor de texto con un solo thread, si el autoguardado espera a que termine una escritura en disco, el editor deja de atender los eventos del teclado durante esa espera. Con dos threads, uno puede seguir atendiendo el teclado mientras el otro guarda el documento en segundo plano.
+
+Como ambos threads comparten el espacio de direcciones, el de autoguardado puede acceder al documento directamente. Si el usuario sigue editándolo, los threads deben coordinarse para que el autoguardado obtenga una copia consistente. También se podría usar un segundo proceso para guardar el documento, usando memoria compartida o enviándole una copia.
+
+Otro ejemplo donde los threads pueden resultar superiores a los procesos es para servidores. En un servidor Wen llegan requests de paginas todo el tiempo y la pagina solicitada se envia de vuelta al cliente, una forma de organizar el servidor puede ser poniendo un thread llamado **dispatcher**, lee la red de requests entrantes. Despues de examinar el request entrante elige un worker thread inactivo y le entrega la request, el dispatcher despierta al woker, este resuelve la request y se bloque/duerme.
+
+Este esquema es superior a tener un proceso por cada request ya que los threads son mas economicos que un proceso.
+
+### 6.2 Modelo clásico de threads
+
+El modelo clásico de threads distingue dos funciones que reúne un proceso tradicional con un solo hilo. El **proceso** agrupa los recursos y el **thread** representa un flujo de ejecución.
+
+- **Proceso.** Tiene un espacio de direcciones que contiene el código y los datos del programa. También agrupa otros recursos, como los archivos abiertos, que pueden usar los threads del proceso.
+- **Thread.** Tiene su propio contador de programa, que indica la próxima instrucción a ejecutar, sus propios registros y su propio stack, donde se guardan datos como las variables locales de las llamadas a funciones. Ese estado permite suspender su ejecución y retomarla más adelante.
+
+El planificador asigna tiempo de **CPU** a los threads que están listos para ejecutarse. Un mismo proceso puede tener varios threads, cada uno en un punto distinto del programa, que acceden al mismo espacio de direcciones. Por ejemplo, en el servidor web de la sección anterior, el *dispatcher* puede recibir una solicitud mientras un *worker* procesa otra. Ambos pueden acceder a la misma cola de solicitudes y deben sincronizarse al modificarla.
+
+El **kernel** planifica sus threads y puede ejecutar varios en paralelo si hay más de un núcleo. Una biblioteca o un *runtime* también puede planificar **threads en espacio de usuario** y distribuirlos entre uno o más threads del kernel. Si todos dependen de un único thread del kernel y una llamada bloquea a ese thread, los threads de usuario tienen que esperar a que se desbloquee para seguir ejecutándose.
+
+Cada proceso tiene su propio espacio de direcciones. Los procesos pueden usar los mismos recursos físicos, como la memoria y el disco, a través del sistema operativo. Para compartir una región de memoria entre procesos, pueden pedirle al sistema operativo que la mapee en el espacio de direcciones de cada uno.
+
+Los diferentes threads en un proceso no son tan independientes como los diferentes proceso. Todos los threads al tener el mismo espacio de direcciones comparten variables globales. Dado que cada thread puede acceder a cada direccion de memoria dentro del espacio de direcciones del proceso, un thread puede leer, escribir o incluso borrar el stack de otro thread, no existe proteccion entre threads (1) porque es imposible y (2) no deberia ser necesaria.
+
+La proteccion entre thread se dice que no es necesaria ya que un thread pertenece a un unico usuario ya que pertenece a un unico proceso, por lo tanto estan ahi porque el usuario lo quizo y los hizo para cooperar no para que compitan por los recursos.
+
+A continuacion una tabla comparativa de elementos de procesos y threads:
+
+| Elementos por proceso (Per-process items) | Elementos por thread (Per-thread items) |
+|---|---|
+| Espacio de direcciones (Address space) | Contador de programa (Program counter) |
+| Variables globales (Global variables) | Registros (Registers) |
+| Archivos abiertos (Open files) | Pila (Stack) |
+| Procesos hijos (Child processes) | Estado (State) |
+| Alarmas pendientes (Pending alarms) |  |
+| Señales y manejadores de señales (Signal handlers) |  |
+| Información de contabilidad (Accounting information) |  |
+
+Los elementos de la primera columna son propiedades de los procesos, no propiedades del thread. Esto es logico ya que el proceso es la unidad de gestion de recursos, no el thread, lo que se intenta lograr con este concepto de thread es la capacidad de multiples threads de ejecucion compartan un conjunto de recursos para que puedan trabajar juntos relacionados en alguna tarea.
+
+Al igual que un proceso tradicional un thread puede tener distintos estados: *running*, *ready*, *blocked* o *terminated* tiene la misma semantica que en un proceso. Por ejemplo un thread que esta en *running* tiene actualmente la **CPU** y esta activo, por otro lado si realiza una syscall para leer el teclado se pone en estado *blocked* esta que se suministre el input.
+
+Es importante darse cuenta que cada thread tiene su propio stack, cada stack contiene un frame de cada procedimiento llamado que aun no ha retornado. Este frame contiene las variables locales del procedimiento y la direccion de retorno a utilizar cuado el procedimiento finalice. Esto es asi porque cada thread pude tener un flujo de ejecucion distinto, con diferentes llamados de otra manera no se podria saber a donde retorna cada thread.
+
+#### Creación, terminación y espera
+
+Un programa suele arrancar con un thread inicial. En POSIX, cualquier thread del proceso puede llamar a `pthread_create()` para crear otro. La llamada recibe una función de inicio y su argumento. El nuevo thread ejecuta esa función con su propia pila dentro del mismo espacio de direcciones, y el creador obtiene un identificador para referirse a él.
+
+El nuevo thread termina cuando retorna de su función de inicio o llama a `pthread_exit()`. Si el thread se creó como *joinable*, otro puede usar su identificador para llamar a `pthread_join()`. Si el thread objetivo sigue ejecutándose, la llamada bloquea al que espera hasta que el otro termine. Si ya terminó, la espera se completa de inmediato.
+
+Un thread también puede **ceder la CPU voluntariamente** (*yield*) y seguir listo para ejecutarse. En un modelo cooperativo, los demás threads pueden tomar la CPU cuando el actual cede, se bloquea o termina. En un modelo preventivo, el planificador también puede interrumpirlo para darle la CPU a otro. [Manual de `sched_yield()`](https://man7.org/linux/man-pages/man2/sched_yield.2.html)
+
+#### Coordinación al compartir recursos
+
+Supongamos que dos threads comprueban si un búfer está lleno y, al verlo lleno, deciden ampliarlo. Si ambos comprueban el estado antes de que alguno termine de ampliarlo, pueden intentar modificar el mismo búfer a la vez. Un **mutex** puede proteger la comprobación y la ampliación como una sola operación. `pthread_join()` sirve para esperar la terminación de un thread. Para esperar una condición mientras los threads siguen trabajando, se pueden usar mecanismos como una variable de condición.
+
+#### `fork()` en un proceso con varios threads
+
+En Linux, el proceso hijo que crea `fork()` arranca con un solo thread, el que llamó a `fork()`. El hijo recibe una copia del estado de la memoria del padre. Si otro thread tenía tomado un mutex, el hijo puede encontrarse con ese mutex bloqueado y el thread que podía liberarlo sigue en el padre. Por eso, después de `fork()` en un proceso con varios threads, el hijo solo puede llamar con seguridad a funciones *async-signal-safe* hasta ejecutar un nuevo programa con `execve()`. [Manual de `fork()`](https://man7.org/linux/man-pages/man2/fork.2.html)
+
+### 6.3 Threads vs Procesos
+
+#### Proceso (concurrencia con varios procesos)
+- Cada proceso tiene su **propio espacio de memoria**
+- Aislamiento total: un proceso no puede acceder a la memoria de otro
+- Mayor overhead en context switch
+- Comunicación requiere IPC (pipes, sockets, memoria compartida)
+
+#### Thread (hilo de ejecución)
+- Múltiples threads **comparten** el espacio de memoria del proceso
+- Cada thread tiene sus propios **registros** y **stack**
+- Menor overhead en context switch
+- Comunicación directa a través de variables compartidas (pero requiere sincronización)
+
+```
+Proceso con 3 threads:
+┌──────────────────────────────────────────────────┐
+│ Espacio de dirs.  │Reg+Stack│Reg+Stack│Reg+Stack │
+│ Archivos          │ Thread1 │ Thread2 │ Thread3  │
+├──────────────────────────────────────────────────┤
+│ Código (compartido por todos los threads)        │
+├──────────────────────────────────────────────────┤
+│ Datos (compartidos por todos los threads)        │
+└──────────────────────────────────────────────────┘
+```
 
 ---
 
-## 6. Interfaz con el sistema operativo
+## 7. Interfaz con el sistema operativo
 
-### 6.1 System Calls (Llamadas al Sistema)
+### 7.1 System Calls (Llamadas al Sistema)
 
 Las syscalls proveen una interfaz a los servicios del SO: la **API del SO**.
 
-#### 6.1.1 ¿Por qué son especiales?
+#### 7.1.1 ¿Por qué son especiales?
 
 A diferencia de una llamada a función normal, una syscall:
 - Requiere **cambiar el nivel de privilegio** (user mode → kernel mode)
@@ -369,9 +437,9 @@ A diferencia de una llamada a función normal, una syscall:
 
 Todo esto **toma tiempo extra** (overhead).
 
-#### 6.1.2 Implementación en Linux
+#### 7.1.2 Implementación en Linux
 
-En Linux (32 bits), las syscalls se invocan mediante la **interrupción 0x80**. El número de syscall va en el registro `EAX` (o `RAX` en 64 bits).
+En Linux (32 bits), las syscalls se invocan mediante la **interrupción 0x80**. El número de syscall va en el registro `EAX` (o `RAX` en 74 bits).
 
 **Ejemplo en ensamblador:**
 ```asm
@@ -405,7 +473,7 @@ int main(int argc, char* argv[]) {
 
 Las **wrapper functions** permiten usar syscalls con mayor portabilidad y sin programar en ensamblador. Por ejemplo, `printf()` internamente invoca a la syscall `write()`.
 
-#### 6.1.3 Overhead medido
+#### 7.1.3 Overhead medido
 
 En MacOS 10.3.3, Intel Core i7 (2012) 2.9 GHz, con 10.000.000 iteraciones:
 
@@ -418,7 +486,7 @@ En MacOS 10.3.3, Intel Core i7 (2012) 2.9 GHz, con 10.000.000 iteraciones:
 - Una llamada a función es **1.7× más cara** que una asignación
 - Una system call es **1.3× más cara** que una llamada a función
 
-#### 6.1.4 Ejemplos de System Calls
+#### 7.1.4 Ejemplos de System Calls
 
 | Categoría | Windows | Unix/Linux |
 |-----------|---------|------------|
@@ -429,11 +497,11 @@ En MacOS 10.3.3, Intel Core i7 (2012) 2.9 GHz, con 10.000.000 iteraciones:
 | Comunicación | `CreatePipe()`, `CreateFileMapping()` | `pipe()`, `shmget()`, `mmap()` |
 | Protección | `SetFileSecurity()` | `chmod()`, `umask()`, `chown()` |
 
-### 6.2 Señales (Signals)
+### 7.2 Señales (Signals)
 
 Las **señales** son un mecanismo POSIX para notificar a un proceso la ocurrencia de un evento.
 
-#### 6.2.1 Funcionamiento
+#### 7.2.1 Funcionamiento
 
 Cuando un proceso recibe una señal:
 1. Su ejecución se **interrumpe**
@@ -442,7 +510,7 @@ Cuando un proceso recibe una señal:
 
 Cada tipo de señal tiene un **handler por defecto** que puede ser reemplazado con `signal()` o `sigaction()`.
 
-#### 6.2.2 Señales comunes
+#### 7.2.2 Señales comunes
 
 | Señal | Número | Causa | Handler por defecto |
 |-------|--------|-------|---------------------|
@@ -455,7 +523,7 @@ Cada tipo de señal tiene un **handler por defecto** que puede ser reemplazado c
 
 > **Importante:** `SIGKILL` y `SIGSTOP` **no pueden** ser bloqueadas ni se puede reemplazar su handler. Son las señales "irresistibles" del SO.
 
-#### 6.2.3 Ejemplo de uso
+#### 7.2.3 Ejemplo de uso
 
 ```c
 #include <signal.h>
@@ -483,7 +551,7 @@ kill -9 1234    # SIGKILL al proceso con PID 1234
 kill -2 1234    # SIGINT (equivalente a Ctrl+C)
 ```
 
-### 6.3 POSIX
+### 7.3 POSIX
 
 **POSIX** (Portable Operating System Interface, X = UNIX) es un estándar IEEE (1003.1/2008) que define una API portable entre sistemas tipo UNIX.
 
@@ -525,3 +593,9 @@ POSIX garantiza que un programa escrito para Linux compilará y funcionará en m
 | **Syscall** | Permite a un programa solicitar un servicio al kernel desde modo usuario |
 | **Signal** | Notificación asíncrona de eventos a procesos |
 | **POSIX** | Estándar que define interfaces para escribir programas portables entre sistemas compatibles |
+
+---
+
+## Referencias
+
+- Andrew S. Tanenbaum. *Modern Operating Systems*, capítulos 1 y 2.
