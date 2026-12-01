@@ -1,22 +1,21 @@
 # Comunicación entre Procesos (IPC)
 
 **Sistemas Operativos — FCEyN, Universidad de Buenos Aires**
-
 ---
 
-## 1. ¿Qué es IPC?
+## 1. Introducción
 
 **IPC** (InterProcess Communication) es el conjunto de mecanismos que permite a los procesos comunicarse entre sí, ya sea en el mismo equipo o entre equipos conectados en red.
 
-### ¿Para qué sirve?
+### 1.1 ¿Qué es IPC y para qué sirve?
 
-- **Compartir información:** múltiples procesos acceden o intercambian datos
-- **Mejorar la velocidad de procesamiento:** dividir trabajo en subprocesos paralelos
-- **Modularizar:** separar responsabilidades en procesos independientes (como hace Chrome)
+- **Compartir información:** múltiples procesos acceden o intercambian datos, dado que varias aplicaciones pueden estar interesadas en la misma pieza de informacion debemos proporcionar un entorno que permita el acceso concurrente a dicha informacion.
 
----
+- **Mejorar la velocidad de procesamiento:** dividir trabajo en subprocesos paralelos, cada una de estas se ejecutar en paralelo con las demas. Esta aceleracion solo puede lograrse si la computadora tiene multiples **CPUs**.
 
-## 2. Motivación: Chrome como ejemplo
+- **Modularizar:** Es posible que queramos construir el sistema de manera modular, dividiendo las funciones del sistema en procesos o threads separados (como hace Chrome).
+
+### 1.2 Motivación con el ejemplo de Chrome
 
 Antes, los browsers corrían como **un solo proceso**. Si un sitio web tenía un problema (bug, loop infinito, exploit), todo el browser se colgaba.
 
@@ -30,14 +29,12 @@ Antes, los browsers corrían como **un solo proceso**. Si un sitio web tenía un
 
 Cada pestaña es un proceso separado. Si una pestaña se cuelga, el resto del browser sigue funcionando.
 
----
+### 1.3 Los dos modelos de IPC
 
-## 3. Formas de IPC
-
-Las tres formas principales de IPC son:
+Los dos modelos que se estudian en esta teórica son la **memoria compartida** y el **paso de mensajes**.
 
 ```
-   a. Memoria compartida              b. Pasaje de mensajes
+   a. Memoria compartida              b. Paso de mensajes
 
    ┌──────────────┐                  ┌──────────────┐
    │  Proceso A   │                  │  Proceso A   │
@@ -50,22 +47,169 @@ Las tres formas principales de IPC son:
    └──────────────┘                  └──────────────┘
 ```
 
-### Comparación
+### 1.4 Comparación
 
-| Característica | Memoria compartida | Pasaje de mensajes |
+| Característica | Memoria compartida | Paso de mensajes |
 |----------------|-------------------|-------------------|
 | **Velocidad** | Muy rápida (acceso directo) | Más lento (interviene el kernel) |
-| **Sincronización** | Manual (semáforos, mutexes) | Implícita en el canal |
+| **Sincronización** | Manual (semáforos, mutexes) | El canal puede bloquear la lectura o escritura |
 | **Complejidad** | Mayor (evitar condiciones de carrera) | Menor |
 | **Uso típico** | Gran volumen de datos, mismo equipo | Mensajes discretos, red |
+---
+
+## 2. IPC por memoria compartida
+
+La memoria compartida permite que dos o más procesos accedan a la **misma región de memoria** directamente. Cada proceso mapea esa región en su propio espacio de direcciones. Una vez mapeada, los procesos intercambian datos leyendo y escribiendo allí.
+
+Como su nombre indica este mecanismo requiere que los procesos que se comunican establezcan una region de memoria compartida la cual reside en el espacio de memoria de cual crea esta region. Si otros procesos quieren utilizar esta region deben adjuntarlo (attach) a su espacio de direcciones.
+
+La forma de los datos esta determinado por lo procesos, ademas recordemos que el sistema operativo prohibe por defecto que dos procesos compartan memoria, con este mecanismo debemos eliminar esa restriccion, esto conlleva que los procesos tienen la responsabilidad sobre los datos y asegurarse que no se escribe de manera simultanea.
+
+### 2.1 Productor–consumidor
+
+El problema del **productor–consumidor** es un ejemplo clásico de cooperación entre procesos mediante memoria compartida. Un proceso *productor* genera datos y los deposita en un búfer. Un proceso *consumidor* los retira y los procesa.
+
+El búfer reside en la región de memoria compartida y puede ser acotado o no acotado. Si está vacío, el consumidor debe esperar a que haya datos. Si el búfer es acotado y está lleno, el productor debe esperar a que se libere espacio. En ambos casos, los procesos necesitan [sincronizar el acceso al búfer](teo4-sincronizacion-p1.md).
+
+**Ejemplo con un búfer acotado**
+
+El arreglo y los índices se comparten entre ambos procesos. `in` indica dónde se inserta el próximo elemento y `out` indica de dónde se retira.
+
+```c
+#define BUFFER_SIZE 10
+
+typedef struct {
+    /* Campos del elemento */
+} item;
+
+item buffer[BUFFER_SIZE];
+int in = 0;
+int out = 0;
+```
+
+**Productor**
+
+```c
+item next_produced;
+
+while (true) {
+    /* Producir un elemento en next_produced */
+
+    while (((in + 1) % BUFFER_SIZE) == out)
+        ; /* Esperar mientras el búfer esté lleno */
+
+    buffer[in] = next_produced;
+    in = (in + 1) % BUFFER_SIZE;
+}
+```
+
+**Consumidor**
+
+```c
+item next_consumed;
+
+while (true) {
+    while (in == out)
+        ; /* Esperar mientras el búfer esté vacío */
+
+    next_consumed = buffer[out];
+    out = (out + 1) % BUFFER_SIZE;
+
+    /* Procesar el elemento en next_consumed */
+}
+```
+
+El ejemplo es esquemático. En una implementación real, las lecturas y escrituras de los índices compartidos deben sincronizarse.
+
+### 2.2 API POSIX de memoria compartida
+
+```c
+// Crear/abrir región de memoria compartida
+int fd = shm_open("/mi_shm", O_CREAT | O_RDWR, 0666);
+
+// Establecer tamaño
+ftruncate(fd, sizeof(int));
+
+// Mapear en el espacio de direcciones del proceso
+int *ptr = mmap(NULL, sizeof(int), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+
+// Usar la memoria
+*ptr = 42;  // escribe
+printf("%d\n", *ptr);  // lee
+
+// Limpiar
+munmap(ptr, sizeof(int));
+close(fd);
+shm_unlink("/mi_shm");  // eliminar la región
+```
+
+### 2.3 Problema: condición de carrera
+
+Cuando dos procesos modifican un mismo dato en memoria compartida, **el resultado puede depender del orden en que se intercalan sus operaciones**. Eso es una condición de carrera.
+
+```
+Proceso A:           Proceso B:
+lee valor = 5        lee valor = 5
+suma 1               suma 1
+escribe 6            escribe 6
+
+¡El resultado debería ser 7, pero es 6!
+```
+
+Incrementar el valor implica tres pasos. Cada proceso lee el dato, le suma uno y escribe el resultado. Si ambos leen `5` antes de que alguno escriba, los dos calculan `6` y guardan ese mismo valor. Así se pierde uno de los incrementos. Esto puede ocurrir incluso en un solo núcleo si el planificador intercala la ejecución de los procesos.
+
+Un **mutex compartido** puede proteger la secuencia completa de lectura, suma y escritura. El primer proceso toma el mutex, escribe `6` y lo libera. Recién entonces el segundo proceso puede tomarlo, leer `6` y escribir `7`. Estos mecanismos se desarrollan en la [teórica de sincronización entre procesos](teo4-sincronizacion-p1.md).
 
 ---
 
-## 4. File Descriptors
+## 3. IPC por paso de mensajes
 
-Antes de entender los pipes, es fundamental comprender los **file descriptors**.
+El **paso de mensajes** permite que los procesos intercambien datos y coordinen sus acciones mediante un canal de comunicación. Cada proceso conserva su propio espacio de direcciones. El canal puede conectar procesos del mismo equipo o de equipos distintos, como ocurre en una aplicación de chat.
 
-### 4.1 ¿Qué son?
+### 3.1 Modelo general
+
+Las operaciones básicas son `send()` para enviar y `receive()` para recibir. Según la interfaz, los mensajes pueden tener tamaño fijo o variable. El diseño del canal determina cómo se identifica al destinatario, cuándo espera cada proceso y cuántos mensajes pueden quedar pendientes.
+
+#### 3.1.1 Comunicación directa e indirecta
+
+- **Directa.** El emisor identifica al proceso destinatario, por ejemplo con `send(P, mensaje)`. Según la interfaz, el receptor puede elegir un remitente específico o aceptar mensajes de cualquiera.
+- **Indirecta.** El emisor envía al buzón o cola `A` con `send(A, mensaje)`, y el receptor lee de ese mismo buzón con `receive(A, mensaje)`. Si varios procesos intentan recibir del mismo buzón, la política del canal determina cuál obtiene cada mensaje.
+
+#### 3.1.2 Envío y recepción bloqueantes
+
+| Operación | Bloqueante | No bloqueante |
+| --- | --- | --- |
+| `send()` | Puede esperar hasta que el canal acepte el mensaje o el receptor lo reciba, según la interfaz. | Devuelve el control de inmediato e indica si el envío pudo realizarse. |
+| `receive()` | Espera hasta que haya un mensaje disponible. | Devuelve un mensaje si hay uno disponible o indica que no hay ninguno. |
+
+#### 3.1.3 Capacidad del canal
+
+- **Capacidad cero.** El canal no almacena mensajes pendientes. Para completar el envío, emisor y receptor tienen que encontrarse en la operación de intercambio. Esto se conoce como *rendezvous*.
+- **Capacidad acotada.** El canal puede guardar hasta una cantidad finita de mensajes. Si se llena, un envío bloqueante espera a que se libere espacio.
+- **Capacidad no acotada.** En este modelo ideal, un envío nunca espera por falta de espacio en la cola.
+
+#### 3.1.4 Productor–consumidor con mensajes
+
+El productor genera un elemento y lo entrega con `send()`. El consumidor lo obtiene con `receive()` y lo procesa. Con un canal acotado y operaciones bloqueantes, el productor espera cuando el canal está lleno y el consumidor espera cuando está vacío. El canal gestiona la espera y el almacenamiento, que en el ejemplo de memoria compartida se coordinaban sobre el búfer y sus índices.
+
+### 3.2 Ejemplos de IPC en Unix
+
+En Unix, los pipes y los sockets se manejan mediante descriptores de archivo. Los pipes y los sockets de flujo, como TCP, transportan una secuencia de bytes. Si la aplicación necesita distinguir mensajes dentro de ese flujo, debe definir sus límites.
+
+#### 3.2.1 La interfaz de Unix
+
+Una facilidad del mecanismo de pasos de mensajes es que proporciona al menos dos operaciones primitivas `send(message)` y `receive(message)` en el caso particular de sistemas Unix se aprovecha una de las ideas mas elegantes la cual es que **todo se modela como un archivo**:
+
+- El teclado → `/dev/stdin` (fd=0)
+- La pantalla → `/dev/stdout` (fd=1)
+- Un disco → `/dev/sda`
+- Un pipe → fd en la tabla de descriptores
+- Un socket → fd en la tabla de descriptores
+- Una impresora → `/dev/lp0`
+
+Esto permite que las mismas syscalls (`read()`, `write()`, `close()`) funcionen para todos los recursos, logrando una API uniforme y composable.
+
+#### 3.2.2 Descriptores de archivo
 
 - **Intuitivamente:** representan instancias de archivos abiertos
 - **Concretamente:** son índices en una tabla que indica los archivos abiertos por el proceso
@@ -87,7 +231,7 @@ File Descriptor Table:
 └───┘
 ```
 
-### 4.2 Los tres file descriptors estándar
+**Los tres file descriptors estándar**
 
 La mayoría de los procesos esperan tener abiertos 3 file descriptors al inicio:
 
@@ -99,11 +243,11 @@ La mayoría de los procesos esperan tener abiertos 3 file descriptors al inicio:
 
 > **Importante:** En Unix, **el teclado y la pantalla se modelan como archivos**. Todo es un archivo.
 
-### 4.3 Herencia de file descriptors
+**Herencia de file descriptors**
 
 Los file descriptors se **heredan** de padre a hijo al usar `fork()`, y se mantienen en la llamada a `execve()`. Esto es fundamental para el funcionamiento de los pipes.
 
-### 4.4 La Global File Table
+**La Global File Table**
 
 El kernel mantiene una **Global File Table** que registra:
 - Modo de apertura (read-only, write-only, read-write)
@@ -126,9 +270,7 @@ FD Table (proceso)    Global File Table    Inode Table
                      └──────────────────┘
 ```
 
----
-
-## 5. Lectura y Escritura en File Descriptors
+#### 3.2.3 Lectura y escritura con `read()` y `write()`
 
 ```c
 ssize_t read(int fd, void *buf, size_t count);
@@ -144,11 +286,9 @@ ssize_t write(int fd, const void *buf, size_t count);
 
 > El comportamiento de `read()` y `write()` **depende del tipo de file descriptor**. Para un archivo regular, es determinístico. Para un pipe o socket, puede bloquearse.
 
----
+#### 3.2.4 Redirección de la salida con `dup2()`
 
-## 6. Redirección con dup2
-
-### 6.1 ¿Cómo funciona `>`?
+**¿Cómo funciona `>`?**
 
 Cuando escribimos en bash:
 ```bash
@@ -160,7 +300,7 @@ La consola:
 2. Llama a `dup2(3, 1)` → hace que fd=1 (stdout) apunte al mismo archivo que fd=3
 3. Ahora cuando `echo` escribe en stdout (fd=1), escribe en el archivo
 
-### 6.2 La función dup2
+**La función dup2**
 
 ```c
 int dup2(int oldfd, int newfd);
@@ -178,18 +318,16 @@ ANTES de dup2(3, 1):          DESPUÉS de dup2(3, 1):
 └───┘                         └───┘
 ```
 
----
+#### 3.2.5 Comunicación local con pipes
 
-## 7. Pipes
-
-### 7.1 ¿Qué es un pipe?
+**¿Qué es un pipe?**
 
 Un pipe es un "pseudo archivo" que **esconde** una forma de IPC. Es:
 - Un **archivo temporal y anónimo** que vive en memoria (no en disco)
 - Actúa como un **buffer** para leer y escribir de manera secuencial
 - Un **byte stream**: no hay separación por mensajes, es una secuencia continua de bytes
 
-### 7.2 Tipos de pipes
+**Tipos de pipes**
 
 **Ordinary pipes (anónimos):**
 ```bash
@@ -203,7 +341,7 @@ mkfifo -m 0640 /tmp/mi_tuberia   # crea un archivo especial en el filesystem
 
 Los named pipes persisten en el sistema de archivos y pueden ser usados por procesos sin relación padre-hijo.
 
-### 7.3 Creación de un pipe
+**Creación de un pipe**
 
 ```c
 int pipe(int pipefd[2]);
@@ -219,7 +357,7 @@ pipefd[1]          BUFFER EN MEMORIA          pipefd[0]
         → [byte][byte][byte]...[byte][byte] →
 ```
 
-### 7.4 Pipe + fork: comunicación entre padre e hijo
+**Pipe + fork: comunicación entre padre e hijo**
 
 ```c
 int pipefd[2];
@@ -247,7 +385,7 @@ if (pid == 0) {
 - Si el lector no cierra el extremo de escritura, `read()` nunca retorna EOF
 - Si el escritor no cierra el extremo de lectura, hay recursos desperdiciados
 
-### 7.5 Pipe en la tabla de file descriptors
+**Pipe en la tabla de file descriptors**
 
 Cuando se crea un pipe y luego se hace fork:
 
@@ -257,14 +395,14 @@ PADRE:                           HIJO:
 │ 0 │──> teclado                │ 0 │──> teclado
 │ 1 │──> pantalla               │ 1 │──> pantalla
 │ 2 │──> pantalla               │ 2 │──> pantalla
-│ 3 │──> pipe[IN]  ←── PIPE ──> │ 3 │──> pipe[IN]
-│ 4 │──> pipe[OUT] ←──     ──>  │ 4 │──> pipe[OUT]
+│ 3 │──> pipe[IN]  <── PIPE ──> │ 3 │──> pipe[IN]
+│ 4 │──> pipe[OUT] <──     ──>  │ 4 │──> pipe[OUT]
 └───┘                           └───┘
 ```
 
 Los file descriptors del padre se **copian** al hijo y apuntan a los mismos extremos del pipe.
 
-### 7.6 Implementación de `ls -l | grep ".so"` en C
+**Implementación de `ls -l | grep ".so"` en C**
 
 ```c
 int pipefd[2];
@@ -291,15 +429,13 @@ echo      OUT──> 4 ──> pipe buffer ──> 3 ──> IN   wc
 process                                           process
 ```
 
----
+#### 3.2.6 Comunicación local y en red con sockets
 
-## 8. Sockets
-
-### 8.1 ¿Qué es un socket?
+**¿Qué es un socket?**
 
 Un socket es una interfaz de comunicación entre procesos que permite el intercambio de datos. Extiende el concepto de pipe a la comunicación en red.
 
-### 8.2 Tipos de sockets en Unix
+**Tipos de sockets en Unix**
 
 **Sockets Unix (AF_UNIX / AF_LOCAL):**
 - Comunicación rápida y eficiente **dentro del mismo sistema**
@@ -314,7 +450,7 @@ Un socket es una interfaz de comunicación entre procesos que permite el interca
 
 Se proveen syscalls homogéneas para manejarlos, independientemente del tipo.
 
-### 8.3 Creación de un socket
+**Creación de un socket**
 
 ```c
 int socket(int domain, int type, int protocol);
@@ -326,7 +462,7 @@ int socket(int domain, int type, int protocol);
 | `type` | `SOCK_STREAM` (TCP, orientado a conexión), `SOCK_DGRAM` (UDP, sin conexión) |
 | `protocol` | Generalmente 0 (automático) |
 
-### 8.4 Flujo de un servidor TCP
+**Flujo de un servidor TCP**
 
 ```
 SERVIDOR                          CLIENTE
@@ -344,7 +480,7 @@ read()/write() <──────────────────> read()/w
 close()                           close()
 ```
 
-### 8.5 Ejemplo: servidor TCP simple en C
+**Ejemplo: servidor TCP simple en C**
 
 ```c
 // Servidor
@@ -383,88 +519,31 @@ char buf[256];
 read(sock_fd, buf, sizeof(buf));
 close(sock_fd);
 ```
-
----
-
-## 9. Memoria Compartida
-
-La memoria compartida permite que dos o más procesos accedan a la **misma región de memoria** directamente.
-
-### 9.1 API POSIX de memoria compartida
-
-```c
-// Crear/abrir región de memoria compartida
-int fd = shm_open("/mi_shm", O_CREAT | O_RDWR, 0666);
-
-// Establecer tamaño
-ftruncate(fd, sizeof(int));
-
-// Mapear en el espacio de direcciones del proceso
-int *ptr = mmap(NULL, sizeof(int), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-
-// Usar la memoria
-*ptr = 42;  // escribe
-printf("%d\n", *ptr);  // lee
-
-// Limpiar
-munmap(ptr, sizeof(int));
-close(fd);
-shm_unlink("/mi_shm");  // eliminar la región
-```
-
-### 9.2 Problema: condición de carrera
-
-Con memoria compartida, **dos procesos pueden modificar datos simultáneamente**, causando resultados indefinidos. Se necesitan mecanismos de sincronización (semáforos, mutexes).
-
-```
-Proceso A:           Proceso B:
-lee valor = 5        lee valor = 5
-suma 1               suma 1
-escribe 6            escribe 6
-                     
-¡El resultado debería ser 7, pero es 6!
-```
-
----
-
-## 10. Comparación de Mecanismos IPC
-
-| Mecanismo | Velocidad | Distancia | Persistencia | Sincronización |
-|-----------|-----------|-----------|--------------|----------------|
-| **Pipe anónimo** | Alta | Mismo equipo | No (en memoria) | Implícita |
-| **Named pipe (FIFO)** | Alta | Mismo equipo | Sí (en filesystem) | Implícita |
-| **Memoria compartida** | Muy alta | Mismo equipo | Configurable | Manual |
-| **Socket Unix** | Alta | Mismo equipo | No | Manual |
-| **Socket TCP/IP** | Media | Red | No | Manual |
-| **Archivo/base de datos** | Baja | Red (con NFS) | Sí | Manual |
-
----
-
-## 11. El Modelado de Unix: Todo es un Archivo
-
-Una de las ideas más elegantes de Unix es que **todo se modela como un archivo**:
-
-- El teclado → `/dev/stdin` (fd=0)
-- La pantalla → `/dev/stdout` (fd=1)
-- Un disco → `/dev/sda`
-- Un pipe → fd en la tabla de descriptores
-- Un socket → fd en la tabla de descriptores
-- Una impresora → `/dev/lp0`
-
-Esto permite que las mismas syscalls (`read()`, `write()`, `close()`) funcionen para todos los recursos, logrando una API uniforme y composable.
-
 ---
 
 ## Resumen
 
-| Concepto | Clave |
-|----------|-------|
-| **IPC** | Mecanismo para que procesos se comuniquen |
-| **File descriptor** | Índice en la tabla de archivos abiertos del proceso |
-| **stdin/stdout/stderr** | FD 0, 1 y 2 por convención |
-| **dup2(old, new)** | Hace que `new` apunte al mismo archivo que `old` |
-| **pipe()** | Crea un canal de comunicación unidireccional en memoria |
-| **Pipe anónimo** | Requiere relación padre-hijo (creado antes del fork) |
-| **Named pipe** | Archivo especial en filesystem, sin relación requerida |
-| **Socket** | Endpoint de comunicación, local o en red |
-| **Memoria compartida** | Región de memoria accesible por múltiples procesos |
+| Concepto | Descripción |
+|----------|-------------|
+| **IPC** | Mecanismos que permiten a los procesos intercambiar datos y coordinar su ejecución |
+| **Memoria compartida** | Dos o más procesos mapean una misma región y sincronizan los accesos que puedan entrar en conflicto |
+| **Productor–consumidor** | El productor entrega datos y el consumidor los retira. Si el búfer está vacío, el consumidor espera. Si es acotado y está lleno, espera el productor |
+| **Condición de carrera** | El resultado depende del orden en que se intercalan las operaciones, como cuando se pierde un incremento compartido |
+| **Memoria compartida POSIX** | `shm_open()` abre o crea el objeto y `mmap()` lo mapea en el espacio de direcciones de cada proceso |
+| **Paso de mensajes** | Los procesos intercambian datos mediante un canal con operaciones de envío y recepción |
+| **Comunicación directa e indirecta** | El emisor identifica al proceso destinatario o envía el mensaje a un buzón compartido |
+| **Envío y recepción bloqueantes** | El emisor puede esperar a que se acepte el mensaje y el receptor espera si no hay datos. Las variantes no bloqueantes devuelven el control de inmediato |
+| **Capacidad del canal** | Con capacidad cero, emisor y receptor deben coincidir para intercambiar el mensaje (*rendezvous*). Una cola acotada puede llenarse y una no acotada es un modelo ideal |
+| **Descriptor de archivo** | Índice en la tabla del proceso que identifica un recurso abierto, como un archivo, un extremo de un pipe o un socket |
+| **`read()` y `write()`** | Leen y escriben bytes a través de un descriptor |
+| **`dup2(old, new)`** | Hace que `new` refiera a la misma descripción de archivo abierto que `old`. Se usa para redirigir la entrada o la salida estándar |
+| **Pipe anónimo** | Canal local con un flujo unidireccional de bytes. Puede crearse antes de `fork()` para que el hijo herede los descriptores |
+| **FIFO (pipe con nombre)** | Canal local con un flujo de bytes accesible por un nombre en el sistema de archivos |
+| **Socket Unix** | Extremo de comunicación local que puede transportar un flujo de bytes o datagramas |
+| **Socket TCP** | Extremo de comunicación local o en red que transporta un flujo bidireccional de bytes. La aplicación define los límites de sus mensajes |
+
+---
+
+## Referencias
+
+- Abraham Silberschatz, Peter B. Galvin y Greg Gagne. *Operating System Concepts*, capítulo 3.
