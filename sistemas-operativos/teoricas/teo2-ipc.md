@@ -52,7 +52,7 @@ Los dos modelos que se estudian en esta teórica son la **memoria compartida** y
 | Característica | Memoria compartida | Paso de mensajes |
 |----------------|-------------------|-------------------|
 | **Velocidad** | Muy rápida (acceso directo) | Más lento (interviene el kernel) |
-| **Sincronización** | Manual (semáforos, mutexes) | El canal puede bloquear la lectura o escritura |
+| **Sincronización** | Los procesos coordinan el acceso a los datos | El canal puede bloquear la lectura o escritura |
 | **Complejidad** | Mayor (evitar condiciones de carrera) | Menor |
 | **Uso típico** | Gran volumen de datos, mismo equipo | Mensajes discretos, red |
 ---
@@ -158,7 +158,7 @@ escribe 6            escribe 6
 
 Incrementar el valor implica tres pasos. Cada proceso lee el dato, le suma uno y escribe el resultado. Si ambos leen `5` antes de que alguno escriba, los dos calculan `6` y guardan ese mismo valor. Así se pierde uno de los incrementos. Esto puede ocurrir incluso en un solo núcleo si el planificador intercala la ejecución de los procesos.
 
-Un **mutex compartido** puede proteger la secuencia completa de lectura, suma y escritura. El primer proceso toma el mutex, escribe `6` y lo libera. Recién entonces el segundo proceso puede tomarlo, leer `6` y escribir `7`. Estos mecanismos se desarrollan en la [teórica de sincronización entre procesos](teo4-sincronizacion-p1.md).
+Para evitar que se pierda un incremento, los procesos deben coordinar el acceso al contador durante toda la actualización. Un mutex compartido es una forma de hacerlo y se estudia en la [teórica de sincronización entre procesos](teo4-sincronizacion-p1.md).
 
 ---
 
@@ -191,6 +191,8 @@ Las operaciones básicas son `send()` para enviar y `receive()` para recibir. Se
 #### 3.1.4 Productor–consumidor con mensajes
 
 El productor genera un elemento y lo entrega con `send()`. El consumidor lo obtiene con `receive()` y lo procesa. Con un canal acotado y operaciones bloqueantes, el productor espera cuando el canal está lleno y el consumidor espera cuando está vacío. El canal gestiona la espera y el almacenamiento, que en el ejemplo de memoria compartida se coordinaban sobre el búfer y sus índices.
+
+Si ambos procesos están en el mismo equipo, un **pipe** sirve cuando el productor entrega datos en orden y el consumidor los procesa a medida que llegan. Si el pipe está lleno, una escritura bloqueante espera a que se libere espacio y una no bloqueante puede devolver `EAGAIN` cuando no puede transferir ningún byte. En un canal de mensajes de capacidad cero, un envío bloqueante espera a que el receptor esté listo para recibir. La **memoria compartida** sirve cuando ambos procesos necesitan consultar o modificar distintas posiciones de una misma estructura. En ese caso, los procesos deben coordinar esos accesos, como en el ejemplo del contador de la sección 2.3.
 
 ### 3.2 Ejemplos de IPC en Unix
 
@@ -359,6 +361,8 @@ pipefd[1]          BUFFER EN MEMORIA          pipefd[0]
 
 **Pipe + fork: comunicación entre padre e hijo**
 
+El padre crea el pipe antes de llamar a `fork()` para que el hijo herede ambos descriptores. En este ejemplo, el padre conserva el extremo de escritura y el hijo conserva el de lectura.
+
 ```c
 int pipefd[2];
 pipe(pipefd);   // crear el pipe ANTES del fork
@@ -369,8 +373,10 @@ if (pid == 0) {
     // HIJO: va a leer
     close(pipefd[1]);          // cerrar extremo de escritura (no lo usamos)
     char buf[100];
-    read(pipefd[0], buf, 100); // leer del pipe
-    printf("Hijo recibió: %s\n", buf);
+    ssize_t n = read(pipefd[0], buf, sizeof(buf));
+    if (n > 0) {
+        fwrite(buf, 1, n, stdout);
+    }
     close(pipefd[0]);
 } else {
     // PADRE: va a escribir
@@ -381,9 +387,10 @@ if (pid == 0) {
 }
 ```
 
-**¿Por qué cerrar los extremos que no usamos?**
-- Si el lector no cierra el extremo de escritura, `read()` nunca retorna EOF
-- Si el escritor no cierra el extremo de lectura, hay recursos desperdiciados
+**Cierre de los extremos del pipe**
+
+- El hijo cierra su copia del extremo de escritura. `read()` devuelve `0` (EOF) cuando se consumieron todos los bytes y se cerraron todos los descriptores de escritura. Si el hijo conserva su copia, puede quedar esperando más datos incluso después de que el padre cierre la suya.
+- El padre cierra su copia del extremo de lectura. Así, si el hijo también cierra el suyo, el kernel puede detectar que el pipe se quedó sin lectores.
 
 **Pipe en la tabla de file descriptors**
 
