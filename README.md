@@ -88,6 +88,7 @@ Repositorio con guías resueltas, resúmenes, parciales y talleres de mi cursada
 | [2025-1C](isw/segundos-parciales/2025-1C/)| Pintor.|
 | [2024-2C](isw/segundos-parciales/2024-2C/)| Pacman. |
 | [2023-2C](isw/segundos-parciales/2023-2C) | MineField. |
+| [2023-1C](isw/segundos-parciales/2023-1C) | AutomaticCar. |
 | [2021-1C](isw/segundos-parciales/2021-1C) | Truco. |
 | [2021-2C](isw/segundos-parciales/2021-2C) | SmartBuilding. |
 
