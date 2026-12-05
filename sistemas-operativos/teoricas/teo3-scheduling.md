@@ -4,115 +4,110 @@
 
 ---
 
-## 1. ¿Qué es el Scheduling?
+## 1. Introducción a la planificación
 
-El **scheduling** es la política que determina a qué proceso le corresponde ejecutar en cada momento. Es una de las principales "huellas de identidad" de un sistema operativo.
+### 1.1 Estados de un proceso (repaso)
 
-- Es tan importante que algunos SO proveen **más de una** política configurable
-- Buena parte del esfuerzo por optimizar el rendimiento de un SO se gasta en la política de scheduling
-- Pocas cosas tienen mayor impacto en el rendimiento de un SO que su política de scheduling
+Para entender cuándo interviene el scheduler, repasemos los estados de un proceso. Un proceso **listo** puede ejecutarse y espera un turno de CPU. Cuando el scheduler lo elige, pasa a **en ejecución**. Si tiene que esperar una operación de E/S u otro evento, pasa a **bloqueado** y vuelve a listo cuando se completa la espera. Si el scheduler lo desaloja, también vuelve a listo. Cuando finaliza, pasa a **terminado**.
 
-### El Scheduler
+Los estados y sus transiciones se desarrollan en la [Teo 1, Estados e implementación de los procesos](teo1-procesos-y-threads.md#3-estados-e-implementación-de-los-procesos).
 
-El **scheduler** (planificador) es el componente del kernel responsable de implementar esta política:
-- Mantiene la **tabla de procesos** (lista de PCBs)
-- Decide qué proceso pasa de estado **LISTO** a estado **CORRIENDO**
-- Se activa en cada interrupción del clock, en syscalls, y en cambios de estado de procesos
+### 1.2 Scheduling, scheduler, política y algoritmo
 
----
+Cuando varios procesos están **listos** (*ready*) y hay una CPU disponible, el sistema operativo debe elegir cuál se ejecuta a continuación.
 
-## 2. Estados de un Proceso (Repaso)
+- El **scheduling** (planificación) es la tarea de decidir qué proceso usa la CPU y cuándo.
+- El **scheduler** (planificador) es el componente del kernel que toma esas decisiones.
+- La **política de scheduling** establece las reglas que guían la decisión.
+- El **algoritmo de scheduling** es el procedimiento que aplica esas reglas.
 
-```
-    nuevo ──admitted──> LISTO <──── I/O completada ────── ESPERANDO
-                          |                                    ↑
-                   scheduler dispatch                    I/O o evento
-                          ↓                                    |
-                       CORRIENDO ─────────────────────────────>
-                          |
-                        exit
-                          ↓
-                       TERMINADO
-                          ↑
-                    interrupt (preemption)
-                    (vuelve a LISTO)
-```
+En **Round Robin**, la política da turnos de hasta un *quantum* a los procesos listos. Para aplicarla, el algoritmo elige el primero de la cola y, si sigue listo cuando vence su turno, lo coloca al final. Por eso se habla tanto de política Round Robin como de algoritmo Round Robin.
 
----
+La elección de la política influye en el rendimiento del sistema, y algunos sistemas operativos ofrecen varias políticas configurables.
 
-## 3. Objetivos de la Política de Scheduling
+**El Scheduler**
 
-El scheduler debe optimizar una **función objetivo** que combina múltiples metas, muchas de ellas contradictorias:
+El scheduler usa información sobre los procesos listos para decidir cuál pasa a **en ejecución**. Según la política, puede intervenir cuando el proceso que ocupa la CPU se bloquea o termina, cuando vence su turno o cuando otro proceso pasa a listo.
 
-| Objetivo | Descripción |
-|----------|-------------|
-| **Ecuanimidad (fairness)** | Cada proceso recibe una dosis "justa" de CPU |
-| **Eficiencia** | La CPU está ocupada todo el tiempo |
-| **Carga del sistema** | Minimizar la cantidad de procesos listos esperando CPU |
-| **Tiempo de respuesta** | Minimizar el tiempo percibido por usuarios interactivos |
-| **Latencia** | Minimizar el tiempo para que un proceso empiece a dar resultados |
-| **Tiempo de ejecución (turnaround)** | Minimizar el tiempo total de ejecución de un proceso |
-| **Throughput** | Maximizar el número de procesos terminados por unidad de tiempo |
-| **Liberación de recursos** | Hacer que terminen antes los procesos que tienen más recursos reservados |
+El scheduler busca repartir el tiempo de CPU de manera **justa** y aprovechar los recursos con **eficiencia**. Cada cambio de proceso tiene un costo. El kernel guarda el estado del proceso saliente, restaura el del entrante y, si cambia el espacio de direcciones, activa el mapa de memoria correspondiente. Si el proceso saliente estaba ejecutándose en modo usuario, primero se pasa a modo kernel. El tiempo dedicado a estas operaciones reduce el tiempo disponible para ejecutar los procesos. El mecanismo se desarrolla en la [Teo 1, Context switch](teo1-procesos-y-threads.md#44-context-switch-cambio-de-contexto).
 
-> **Nota:** Muchos de estos objetivos son **contradictorios**. No se puede tener todo a la vez. Cada política busca maximizar una combinación de estas metas.
+La eficiencia también puede incluir el consumo de energía. En un teléfono, por ejemplo, el planificador puede tener en cuenta el costo energético de ejecutar una tarea en un núcleo u otro.
 
-### Métricas clave
+### 1.3 Comportamiento de los procesos
 
-Para comparar algoritmos usaremos:
+Los procesos suelen alternar **ráfagas de CPU** con períodos de espera por **E/S**. Una ráfaga es el trabajo de CPU que un proceso realiza hasta que se bloquea o termina. Si vence su quantum, una misma ráfaga puede repartirse en varios turnos. El trabajo que la CPU realiza para iniciar o preparar una operación de E/S también cuenta como tiempo de CPU. Si la operación requiere esperar, el proceso pasa a **bloqueado** y la CPU queda disponible para otro proceso.
 
-- **Tiempo de llegada (arrival time):** cuándo llega el proceso al sistema
-- **Tiempo de burst (burst time):** cuánto tiempo de CPU necesita
-- **Tiempo de finalización (completion time):** cuándo termina
-- **Turnaround time:** `completion time - arrival time` (tiempo total en el sistema)
-- **Waiting time:** `turnaround time - burst time` (tiempo esperando en la cola de listos)
-- **Response time:** tiempo hasta la primera respuesta (útil para sistemas interactivos)
+Un proceso **CPU-bound** suele tener ráfagas largas y pedir E/S con poca frecuencia. Un proceso **I/O-bound** suele tener ráfagas cortas y pedir E/S con frecuencia. La diferencia está en cuánto cómputo hace el proceso entre pedidos de E/S.
 
----
+Por ejemplo, si un proceso que lee bloques de un archivo vuelve a **listo** y recibe CPU pronto, puede procesar el bloque y pedir el siguiente. Mientras espera esa lectura, otro proceso puede usar la CPU. La mezcla de cargas influye en qué política aprovecha mejor la CPU y los dispositivos de E/S.
 
-## 4. Cuándo actúa el Scheduler
+### 1.4 Cuándo hacer scheduling
 
-El scheduling puede ser **cooperativo** o **con desalojo (preemptive)**.
+Un aspecto clave relacionado con el *scheduling* es cuándo tomar decisiones. Hay varias situaciones en las que se requiere tomar este tipo de decisiones.
 
-### 4.1 Scheduling Cooperativo (Non-preemptive)
+1. Cuando se crea un nuevo proceso, se debe decidir si ejecutar el proceso hijo o el padre, ya que ambos procesos están en **ready**.
 
-- El scheduler actúa cuando el **kernel toma control** (en syscalls)
-- Especialmente cuando el proceso hace E/S
-- A veces se proveen llamadas explícitas para ceder la CPU (`sched_yield()`)
-- El proceso no puede ser interrumpido en medio de su quantum
+2. Se debe tomar una decisión de *scheduling* cuando un proceso termina. El control de la **CPU** debe pasar a algún otro que esté en la cola de **ready**. Si no hay ninguno, se ejecuta un proceso *idle*.
 
-**Problema:** un proceso puede monopolizar la CPU si no hace syscalls ni E/S.
+3. Cuando un proceso se bloquea por E/S, en un semáforo o por alguna otra razón, se debe tomar la decisión de qué otro proceso ejecutar, ya que de otra forma estaríamos perdiendo ciclos de **CPU** en no hacer nada.
 
-### 4.2 Scheduling con Desalojo (Preemptive)
+4. Cuando ocurre una interrupción de E/S, si algún proceso estaba esperando este evento y se desbloquea, podemos tomar la decisión de cambiar a ese proceso, ya que podría tener mayor prioridad.
 
-- El scheduler puede **interrumpir** un proceso en cualquier momento
-- Se vale de la **interrupción del clock** (que ocurre 50-60 veces por segundo)
-- Cuando el clock interrumpe, el SO decide si el proceso actual sigue o le toca a otro
-- Es más justo y responsivo, pero tiene overhead
+El algoritmo de *scheduling* puede ser **no apropiativo (Non-preemptive)** o **apropiativo (preemptive)**.
 
-**Limitaciones del scheduling con desalojo:**
-- Requiere un clock con interrupciones (puede no estar disponible en procesadores embebidos)
-- No le da garantías de continuidad a los procesos (problema en SO de tiempo real)
+**Scheduling no apropiativo (Non-preemptive):** El algoritmo elige un proceso de la cola de **ready** y este conserva la **CPU** hasta que termina, se bloquea (por ejemplo, por E/S o al esperar a otro proceso en el problema de [productor-consumidor](teo2-ipc.md)) o la cede voluntariamente. Después de atender una interrupción de reloj, se reanuda el proceso que estaba ejecutándose. Si el planificador lo reemplaza mientras todavía puede ejecutarse, por ejemplo porque otro proceso de mayor prioridad pasó a **ready**, eso es un **desalojo**.
+
+**Ventajas frente a preemptive:** Es muy simple de implementar. No requiere una interrupción de reloj, por lo que puede funcionar en sistemas más simples.
+
+**Desventajas frente a preemptive:** Un proceso puede ocupar la CPU durante mucho tiempo si sigue ejecutándose sin bloquearse ni cederla a esto se lo conoce como **efecto convoy** tipico del algoritmo de **FCFS** (explicado mas adelante).
+
+**Scheduling apropiativo (Preemptive):** Un algoritmo *preemptive* elige un proceso y lo deja ejecutarse por un máximo de algún tiempo fijo. Si todavía se está ejecutando al final del intervalo, es suspendido y el *scheduler* elige otro proceso para ejecutar. Para implementar esta opción, se requiere que el sistema tenga reloj, ya que precisamos de su interrupción para devolver el control al scheduler al final del intervalo.
+
+**Ventajas frente a non-preemptive:** Es muy útil para kernels, sobre todo monolíticos, porque una mala implementación de un driver, por ejemplo, podría acaparar toda la **CPU** si el algoritmo es **non-preemptive**.
+
+**Desventajas frente a non-preemptive:** No le damos garantía de continuidad a los procesos. Pierde en sistemas real-time. El overhead del context switch puede ser perjudicial si el intervalo de tiempo es demasiado corto. Además, requiere de interrupción de reloj para ser implementado.
 
 > En la práctica, los schedulers modernos **combinan ambos enfoques**: usan desalojo por clock, pero también analizan la situación en cada syscall.
 
----
+### 1.5 Objetivos generales de la planificación
 
-## 5. Algoritmos de Scheduling
+El diseño de un algoritmo de *scheduling* parte de los objetivos que debe cumplir. La **equidad**, el **cumplimiento de la política** y el **balance** son objetivos comunes a todos los entornos. En general cada categoria de algoritmos de *scheduling* tiene objetivos particulares, pero estos en particular son deseables es todos los escenarios.
 
-### 5.1 FCFS — First Come, First Served (FIFO)
+- **Equidad (*fairness*).** Dar un servicio comparable a procesos equivalentes. La política puede dar un trato distinto a categorías con necesidades diferentes.
+- **Cumplimiento de la política (*policy enforcement*).** Aplicar las reglas de planificación que establece el sistema. Por ejemplo, si el control de seguridad tiene prioridad sobre el cálculo de nóminas, el planificador debe respetarla aunque se retrase el cálculo.
+- **Balance.** Mantener ocupados los recursos del sistema cuando hay trabajo disponible. Por ejemplo, la CPU puede ejecutar otro proceso mientras un dispositivo completa una operación de E/S.
 
-**Idea:** los procesos se atienden en el **orden de llegada**, sin importar cuánto CPU necesitan.
-
-**Características:**
-- Simple de implementar (cola FIFO)
-- **No tiene desalojo** (non-preemptive)
-- Supone que todos los procesos son iguales
-- **Problema:** el "efecto convoy" — un proceso largo bloquea a todos los cortos
+Otro objetivo general es mantener ocupados todas las partes del sistema cuando sea posible, ya que esto implica que se realice mas trabajo por segundo
 
 ---
 
-#### Ejemplo FCFS
+## 2. Scheduling en sistemas batch
+
+En un sistema por lotes (*batch*), los trabajos se envían para que se ejecuten sin interacción con el usuario. Algunos ejemplos son el cálculo de intereses bancarios y las copias de seguridad nocturnas. Como estos trabajos pueden esperar más para recibir un turno de CPU, pueden usarse políticas sin desalojo o políticas con desalojo y quantums largos. Esto puede reducir la frecuencia de los cambios de contexto y el tiempo que la CPU dedica a ellos.
+
+### Objetivos particulares
+
+- **Productividad (*throughput*).** Maximizar la cantidad de trabajos completados por unidad de tiempo, por ejemplo, por hora.
+- **Tiempo de retorno (*turnaround time*).** Minimizar el tiempo transcurrido entre el envío de un trabajo al sistema y su finalización. Incluye la espera en cola, el tiempo de CPU y los períodos de bloqueo.
+- **Utilización de la CPU.** Reducir el tiempo que la CPU permanece ociosa. Por ejemplo, mientras un trabajo espera una operación de E/S, la CPU puede ejecutar otro.
+
+Estos objetivos pueden entrar en contradiccion. Dar preferencia a los trabajos cortos puede aumentar la cantidad de trabajos completados en una hora. Si siguen llegando trabajos cortos, los largos pueden acumular mucha espera y tener un tiempo de retorno alto.
+
+### 2.1 FCFS — First Come, First Served (FIFO)
+
+Es probablemente el algoritmo mas simple, la idea del algoritmo es que a los procesos se les asigna **CPU** en el orden en que la solicitan. Consta de una sola cola de procesos en estado **ready**, cuando ingresa el primer proceso a la cola se le asigna **CPU** y se le permite ejecutarse todo lo que quiera, a medida que llegan otro procesos se colocan al final de la cola.
+Cuando un proceso se bloquea se continua con el siguiente en la fila, una vez que esta pasa nuevamente a **ready** se coloca al final de la fila.
+
+**Fortalezas:** 
+  - Facil de entender y de ser implementado.
+  - Tambien es justo en el sentido de que el que llega antes se ejecuta primero.
+
+**Debilidades:** No todo podia ser color de rosas ¿no?
+  - Sufre que lo que denominamos el **efecto convoy** el cual consiste en que uno o varios procesos largos hacen esperar al resto de los procesos en la cola de listos.
+
+---
+
+**Ejemplo FCFS**
 
 Procesos con sus tiempos de llegada y burst:
 
@@ -143,26 +138,25 @@ Procesos con sus tiempos de llegada y burst:
 - **Turnaround promedio:** (10 + 14 + 21) / 3 = **15 unidades**
 - **Waiting time promedio:** (0 + 9 + 13) / 3 = **7.33 unidades**
 
-**Problema del efecto convoy:** P2 y P3 son mucho más cortos que P1, pero deben esperar que P1 (largo) termine. Esto es ineficiente.
+**Efecto convoy.** P2 y P3 tienen ráfagas más cortas y esperan a que termine P1. Si P2 y P3 necesitan iniciar una operación de E/S después de su ráfaga, el dispositivo puede quedar ocioso mientras esperan la CPU.
+
+### 2.2 SJF — Shortest Job First (Trabajo más corto primero)
+
+Este es otro algoritmo presente en sistemas *batch*, también *non-preemptive*. Asume que las ráfagas de **CPU** de cada proceso se conocen de antemano. La idea del algoritmo es dar la **CPU** al trabajo con la ráfaga más corta que está en ese instante en la cola de **ready**.
+
+Notemos dos cosas del algoritmo:
+
+1. Si dos trabajos tienen ráfagas de **CPU** de igual duración, se puede desempatar con **FCFS** y ejecutar primero el que llegó antes a la cola de **ready**.
+
+2. Si todos los trabajos están listos al mismo tiempo, SJF minimiza el **turnaround promedio**. Si llegan en distintos momentos, esa garantía se pierde porque, al no contar con desalojo, SJF no puede cambiar a un trabajo más corto que acaba de entrar en la cola de **ready**.
+
+**Problema de la predicción:** estimar la duración de las ráfagas de **CPU** de cada proceso. En sistemas *batch*, los trabajos repetitivos pueden tener duraciones más fáciles de estimar.
+
+**Solución al problema de predicción:** usar el historial. El promedio exponencial (*exponential averaging*) combina la duración de la última ráfaga con la estimación anterior para predecir la siguiente.
 
 ---
 
-### 5.2 SJF — Shortest Job First (Trabajo más corto primero)
-
-**Idea:** siempre ejecutar el proceso que **necesita menos CPU** entre los disponibles.
-
-**Características:**
-- Está ideado para sistemas con trabajos **batch**
-- Orientada a **maximizar el throughput** y minimizar la latencia promedio
-- Si se conocen las duraciones de antemano, es **óptimo** en cuanto a latencia promedio
-- Puede ser preemptive (SRTF) o non-preemptive
-- **Problema principal:** ¿cómo saber cuánta CPU va a necesitar un proceso?
-
-**Solución al problema de predicción:** usar el historial pasado. Si el proceso usó en promedio T unidades de CPU antes, se predice que usará T de nuevo (exponential averaging).
-
----
-
-#### Ejemplo SJF (Non-preemptive)
+**Ejemplo SJF (Non-preemptive)**
 
 | Proceso | Llegada | Burst |
 |---------|---------|-------|
@@ -201,7 +195,13 @@ Procesos con sus tiempos de llegada y burst:
 
 ---
 
-#### Ejemplo SRTF — Shortest Remaining Time First (SJF Preemptive)
+### 2.3 SRTF — Shortest Remaining Time First (Menor tiempo restante primero)
+
+SRTF es la variante con desalojo de SJF. Elige el proceso con menos tiempo de CPU restante en su ráfaga. Si pasa a **ready** un proceso cuya ráfaga es más corta que lo que le queda al proceso en ejecución, el scheduler desaloja al actual y ejecuta el nuevo.
+
+Aqui tambien debemos conocer de antemano el tiempo de las rafagas de **CPU** de los procesos, pero este algoritmo soluciona el problema de que todos los procesos deban estar en la cola de ready para que sea optimo al permitir el desalojo siempre se ejecuta el que menos tiempo restante tiene.
+
+**Ejemplo SRTF**
 
 El mismo conjunto de procesos, pero ahora el scheduler puede desalojar si llega un proceso con burst más corto que el restante del actual.
 
@@ -246,87 +246,31 @@ El mismo conjunto de procesos, pero ahora el scheduler puede desalojar si llega 
 
 ---
 
-### 5.3 Scheduling por Prioridades
+## 3. Scheduling en sistemas interactivos
 
-**Idea:** asignar una **prioridad** a cada proceso. El scheduler siempre elige el de mayor prioridad.
+En un sistema interactivo, el usuario espera que sus acciones reciban una respuesta rápida, incluso cuando hay otras tareas en ejecución. El **desalojo** (*preemption*) permite que el planificador le quite la CPU a un proceso que sigue computando y le dé un turno a otro que está listo. Por ejemplo, una compilación puede seguir avanzando en segundo plano mientras el editor responde a las pulsaciones del teclado.
 
-**Puede ser:**
-- **Preemptive:** si llega un proceso de mayor prioridad, desaloja al actual
-- **Non-preemptive:** el proceso de mayor prioridad corre hasta que se bloquea o termina
+### Objetivos particulares
 
-**Problema crítico: Inanición (Starvation)**
-> Los procesos de mayor prioridad pueden demorar **indefinidamente** a los de menor prioridad, que nunca se ejecutan.
+- **Tiempo de respuesta (*response time*).** Reducir el tiempo entre una acción del usuario y la primera respuesta observable del sistema. Por ejemplo, al abrir un sitio web, importa cuánto tarda en aparecer el primer contenido.
+- **Proporcionalidad (*proportionality*).** Dar una respuesta en un tiempo acorde con el esfuerzo que el usuario espera de la tarea. Por ejemplo, cerrar una ventana debería sentirse casi inmediato, mientras que el usuario espera que exportar un video lleve más tiempo.
 
-**Solución: Aging (envejecimiento)**
-- Aumentar la prioridad de los procesos a medida que **envejecen** (más tiempo esperando = mayor prioridad)
-- Garantiza que eventualmente todos los procesos ejecuten
+### 3.1 Round Robin (RR)
 
-> **Principio general:** cualquier esquema de prioridades **fijas** corre riesgo de inanición.
+Es uno de los algoritmos más antiguos, simples y difundidos. La idea es asignarle a cada proceso el mismo intervalo máximo de tiempo, llamado **quantum**, durante el cual puede ejecutarse. Si al final del quantum el proceso sigue ejecutándose y hay otro listo, se lo desaloja, se lo coloca al final de la cola de **ready** y se le pasa la **CPU** al primero de la cola. Si termina o se bloquea por E/S antes de agotar el quantum, el siguiente proceso puede ejecutar en ese momento. Si el proceso se desbloquea más tarde, vuelve al final de la cola.
 
----
+**Elección del quantum**
 
-#### Ejemplo Scheduling por Prioridades (Non-preemptive)
+- **Quantum corto.** Los procesos reciben un turno antes, lo que favorece la respuesta interactiva. Si hay varios procesos listos, también hay más cambios de contexto. Cuanto más cuesta cada cambio en relación con el quantum, mayor es el porcentaje de tiempo que la CPU dedica a esos cambios.
+- **Quantum largo.** Disminuyen los desalojos por vencimiento y el costo asociado. A cambio, un proceso que necesita poca CPU puede esperar detrás de varios que agotan su turno. Si las ráfagas terminan antes de agotar el quantum, el orden de ejecución coincide con FCFS para esa carga.
 
-Convención: **menor número = mayor prioridad**
+Por ejemplo, si un cambio de contexto cuesta **1 ms** y cada proceso agota un quantum de **4 ms**, la CPU dedica al cambio `1 / (4 + 1) = 20 %` del tiempo. Con un quantum de **100 ms**, el costo baja a cerca del **1 %**. Sin embargo, si hay 50 procesos listos y los primeros 49 agotan su turno, el último espera **4,9 segundos** solo por la ejecución de los anteriores, más el tiempo de los cambios de contexto.
 
-| Proceso | Llegada | Burst | Prioridad |
-|---------|---------|-------|-----------|
-| P1 | 0 | 10 | 3 |
-| P2 | 0 | 1 | 1 |
-| P3 | 0 | 2 | 4 |
-| P4 | 0 | 1 | 5 |
-| P5 | 0 | 5 | 2 |
-
-Todos llegan en t=0. Orden de ejecución por prioridad: P2(1) → P5(2) → P1(3) → P3(4) → P4(5)
-
-**Diagrama de Gantt:**
-
-```
-  0 1     6              16    18   19
-  |─|─────|──────────────|─────|────|
-  |P2| P5 |      P1      |  P3 | P4 |
-  └─┴─────┴──────────────┴─────┴────┘
-```
-
-**Cálculo:**
-
-| Proceso | Llegada | Burst | Prioridad | Finalización | Turnaround | Waiting |
-|---------|---------|-------|-----------|--------------|------------|---------|
-| P1 | 0 | 10 | 3 | 16 | 16 | 6 |
-| P2 | 0 | 1 | 1 | 1 | 1 | 0 |
-| P3 | 0 | 2 | 4 | 18 | 18 | 16 |
-| P4 | 0 | 1 | 5 | 19 | 19 | 18 |
-| P5 | 0 | 5 | 2 | 6 | 6 | 1 |
-
-- **Turnaround promedio:** (16 + 1 + 18 + 19 + 6) / 5 = **12 unidades**
-- **Waiting time promedio:** (6 + 0 + 16 + 18 + 1) / 5 = **8.2 unidades**
-
-**Observación:** P3 y P4 (baja prioridad) tienen tiempos de espera muy altos. Si continuamente llegaran procesos de alta prioridad, nunca ejecutarían → inanición.
+Para elegir el quantum importan tanto el costo del cambio de contexto como la duración de las ráfagas. Un proceso que se bloquea antes de agotar su turno libera la CPU enseguida. Por eso, una carga con muchas ráfagas cortas puede producir pocos desalojos incluso con varios procesos listos.
 
 ---
 
-### 5.4 Round Robin (RR)
-
-**Idea:** dar un **quantum** (ventana de tiempo) a cada proceso, e ir alternando entre ellos en orden circular. Es el algoritmo más usado en sistemas de propósito general.
-
-**Características:**
-- **Preemptive por naturaleza**
-- Ecuánime: cada proceso recibe la misma dosis de CPU
-- Se combina frecuentemente con prioridades
-- Los procesos que hacen E/S suelen recibir crédito extra (son "buenos compañeros")
-
-**Elección del quantum:**
-
-| Quantum muy largo | Quantum muy corto |
-|-------------------|-------------------|
-| Degenera en FCFS | Overhead de context switch es significativo |
-| Mala respuesta interactiva | Sistema pasa mucho tiempo en "mantenimiento" |
-
-**Regla práctica:** el quantum debe ser mayor que el 80% de los tiempos de burst de los procesos. Valores típicos: 10-100 ms.
-
----
-
-#### Ejemplo Round Robin (quantum = 4)
+**Ejemplo Round Robin (quantum = 4)**
 
 | Proceso | Llegada | Burst |
 |---------|---------|-------|
@@ -375,7 +319,7 @@ Cola de listos (en orden de llegada):
 
 ---
 
-#### Ejemplo Round Robin con quantum = 2
+**Ejemplo Round Robin con quantum = 2**
 
 Mismo conjunto de procesos para mostrar el impacto del quantum:
 
@@ -385,30 +329,92 @@ Mismo conjunto de procesos para mostrar el impacto del quantum:
 | P2 | 1 | 5 |
 | P3 | 2 | 8 |
 
-**Diagrama de Gantt (quantum=2):**
+**Diagrama de Gantt (quantum = 2)**
 
-```
-  0  2  4  6  8 10 12 14 16 17 19 21 23
-  |──|──|──|──|──|──|──|──|──|──|──|──|
-  |P1|P1|P2|P3|P1|P2|P3|P1|P2|P3|P1|P1|
-  └──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┘
+Si un proceso llega justo cuando vence un turno, en este ejemplo se lo agrega a la cola antes de reinsertar al proceso desalojado. Así, en `t = 2` la cola queda `[P2, P3, P1]`.
+
+```text
+  0    2    4    6    8   10   12   14   15   17   19   21   23
+  | P1 | P2 | P3 | P1 | P2 | P3 | P1 | P2 | P3 | P1 | P3 | P1 |
 ```
 
-> Con quantum más corto, hay más context switches (mayor overhead), pero mejor tiempo de respuesta.
+P2 empieza en `t = 2` y P3 en `t = 4`, dos y cuatro unidades antes que con quantum de 4, respectivamente. El diagrama pasa de 6 a 11 cambios entre procesos. Como el ejercicio supone que cada cambio cuesta cero unidades, ambos diagramas terminan en `t = 23`.
+
+### 3.2 Scheduling por Prioridades
+
+**Idea:** asignar una **prioridad** a cada proceso. Cuando debe elegir, el scheduler toma un proceso **listo** de la prioridad más alta.
+
+**Puede ser:**
+- **Preemptive:** si llega un proceso de mayor prioridad, desaloja al actual
+- **Non-preemptive:** el proceso de mayor prioridad corre hasta que se bloquea o termina
+
+**Asignación de prioridades**
+
+- **Estáticas.** Se asignan de antemano, por ejemplo, para dar prioridad a la reproducción de video frente a una tarea de fondo.
+- **Dinámicas.** El sistema las ajusta durante la ejecución. Por ejemplo, puede favorecer a un proceso que se bloqueó tras usar solo una fracción de su quantum, para que pueda iniciar pronto su siguiente operación de E/S.
+
+**Problema crítico: Inanición (Starvation)**
+> Los procesos de mayor prioridad pueden demorar **indefinidamente** a los de menor prioridad, que nunca se ejecutan.
+
+**Solución: Aging (envejecimiento)**
+- Aumentar la prioridad de los procesos a medida que **envejecen** (más tiempo esperando = mayor prioridad)
+- Puede evitar la inanición si el aumento permite que los procesos que esperan lleguen a competir por la CPU
+
+> **Principio general:** cualquier esquema de prioridades **fijas** corre riesgo de inanición.
+
+**Clases de prioridad con Round Robin**
+
+Se puede agrupar a los procesos en clases de prioridad. El scheduler elige la clase de mayor prioridad que tenga procesos listos y aplica **Round Robin** dentro de ella. Cuando un proceso agota su quantum, vuelve al final de la cola de su clase.
+
+Si una clase superior siempre tiene procesos listos, las inferiores pueden sufrir inanición. Además del *aging*, una política dinámica puede reducir la prioridad de los procesos a medida que consumen CPU, para darles una oportunidad a los que esperan.
 
 ---
 
-### 5.5 Round Robin con Prioridades
+**Ejemplo Scheduling por Prioridades (Non-preemptive)**
 
-Se combina Round Robin con niveles de prioridad. Dentro de cada nivel, los procesos rotan con un quantum. Los procesos de mayor prioridad siempre se atienden antes que los de menor prioridad.
+Convención: **menor número = mayor prioridad**
 
-**La prioridad puede decrecer** a medida que el proceso recibe su quantum (para evitar inanición).
+| Proceso | Llegada | Burst | Prioridad |
+|---------|---------|-------|-----------|
+| P1 | 0 | 10 | 3 |
+| P2 | 0 | 1 | 1 |
+| P3 | 0 | 2 | 4 |
+| P4 | 0 | 1 | 5 |
+| P5 | 0 | 5 | 2 |
 
----
+Todos llegan en t=0. Orden de ejecución por prioridad: P2(1) → P5(2) → P1(3) → P3(4) → P4(5)
 
-### 5.6 Múltiples Colas (Multilevel Queue)
+**Diagrama de Gantt:**
 
-**Idea:** tener varias colas, cada una con diferente prioridad y quantum.
+```
+  0 1     6              16    18   19
+  |─|─────|──────────────|─────|────|
+  |P2| P5 |      P1      |  P3 | P4 |
+  └─┴─────┴──────────────┴─────┴────┘
+```
+
+**Cálculo:**
+
+| Proceso | Llegada | Burst | Prioridad | Finalización | Turnaround | Waiting |
+|---------|---------|-------|-----------|--------------|------------|---------|
+| P1 | 0 | 10 | 3 | 16 | 16 | 6 |
+| P2 | 0 | 1 | 1 | 1 | 1 | 0 |
+| P3 | 0 | 2 | 4 | 18 | 18 | 16 |
+| P4 | 0 | 1 | 5 | 19 | 19 | 18 |
+| P5 | 0 | 5 | 2 | 6 | 6 | 1 |
+
+- **Turnaround promedio:** (16 + 1 + 18 + 19 + 6) / 5 = **12 unidades**
+- **Waiting time promedio:** (6 + 0 + 16 + 18 + 1) / 5 = **8.2 unidades**
+
+**Observación:** P3 y P4 (baja prioridad) tienen tiempos de espera muy altos. Si continuamente llegaran procesos de alta prioridad, nunca ejecutarían → inanición.
+
+### 3.3 Múltiples colas con realimentación (Multilevel Feedback Queue, MLFQ)
+
+El algoritmo surge para reducir el costo de los cambios de proceso en **CTSS** sin empeorar el tiempo de respuesta de los procesos interactivos. Como solo podía mantener un proceso de usuario en memoria, cambiar de proceso implicaba hacer *swapping* a disco. Para reducir la frecuencia de esos cambios, CTSS daba turnos más largos a los procesos que consumían toda su cuota de CPU y mantenía turnos cortos en las colas de mayor prioridad.
+
+**Problema:** el algoritmo tiene un potencial problema el cual es **starvation** que consiste en que constantemente lleguen procesos de maxima prioridad y deje si **CPU** a los procesos de menor prioridad
+
+**Solucion:** la solucion al problema planteado anteriormente se conoce como **aging** que consiste en subir de prioridad a los procesos que mas tiempo llevan en la cola de **ready** para evitar que se queden sin **CPU**
 
 **Ejemplo clásico:** colas con 1, 2, 4, 8 quanta c/u.
 
@@ -429,7 +435,7 @@ Cola 4: quantum = 8  ← procesos de cómputo largo
 
 ---
 
-#### Ejemplo Múltiples Colas (quantum inicial = 2, luego 4, luego 8)
+**Ejemplo Múltiples Colas (quantum inicial = 2, luego 4, luego 8)**
 
 | Proceso | Llegada | Burst |
 |---------|---------|-------|
@@ -472,17 +478,44 @@ Cola 4: quantum = 8  ← procesos de cómputo largo
 
 ---
 
-### 5.7 Scheduling para Tiempo Real (EDF)
+## 4. Scheduling en sistemas de tiempo real
 
-Los **sistemas de tiempo real** son aquellos donde las tareas tienen **deadlines** estrictos. Se usan en entornos críticos (control de vuelo, plantas industriales, dispositivos médicos): si un deadline no se cumple, algo malo ocurre.
+En los **sistemas de tiempo real** (*real-time*), las tareas tienen plazos (*deadlines*). Es tentador pensar que el **desalojo** siempre hace falta para cumplirlos. Sin embargo, en un sistema dedicado, las tareas se conocen de antemano y pueden diseñarse para hacer un trabajo breve y bloquearse. Por ejemplo, una tarea puede leer un sensor, actualizar un controlador y esperar hasta la próxima lectura. Una política sin desalojo puede ser suficiente si todas las tareas cumplen sus plazos aun cuando deban esperar a que otra libere la CPU.
 
-**EDF — Earliest Deadline First:**
-- Siempre ejecutar el proceso **más cercano a perder su deadline**
-- Es óptimo en sistemas de tiempo real (si existe una asignación válida, EDF la encuentra)
+En un sistema interactivo de propósito general, una aplicación puede seguir computando durante mucho tiempo sin ceder la CPU. El desalojo permite que otros procesos listos, como los que atienden una acción del usuario, reciban un turno.
+
+Los sistemas de tiempo real se usan, por ejemplo, en el control de vuelo, las plantas industriales y los dispositivos médicos. En esas aplicaciones, completar una tarea después de su plazo puede tener consecuencias graves.
+
+Podemos categorizar a los sistemas de tiempo real en dos grupos:
+
+1. **Hard real-time:** los plazos deben cumplirse sí o sí.
+2. **Soft real-time:** perder un plazo ocasional es indeseable, pero tolerable.
+
+En ambos casos, el programa puede dividirse en tareas cuyo comportamiento y tiempo de ejecución sean lo más previsibles posible. Cuando se activa una tarea, por ejemplo a raíz de un evento externo, el *scheduler* debe planificarla de manera que pueda cumplir su plazo.
+
+Podemos clasificar los eventos de tiempo real de la siguiente manera:
+
+1. **Periódicos:** ocurren a intervalos regulares.
+2. **Aperiódicos:** ocurren sin un período fijo.
+
+Por último, podemos clasificar los algoritmos de planificación de tiempo real de la siguiente manera:
+
+1. **Estáticos:** fijan el plan antes de que el sistema comience a ejecutarse, a partir de información conocida de antemano, como los tiempos de ejecución y los plazos.
+2. **Dinámicos:** toman decisiones durante la ejecución. Por ejemplo, EDF puede cambiar qué instancia ejecuta cuando queda lista otra con un plazo más próximo.
+
+### Objetivos particulares
+
+- **Cumplir los plazos.** Si un resultado llega tarde, puede perder utilidad. Según la aplicación, el sistema puede descartar ese resultado o decidir si vale la pena seguir ejecutando la instancia.
+- **Previsibilidad.** Buscamos que las tareas respondan con regularidad. Por ejemplo, una tarea de audio debe entregar bloques a intervalos regulares para evitar cortes en la reproducción.
+
+### 4.1 Earliest Deadline First (EDF)
+
+- Ejecuta la instancia lista con el **deadline absoluto más próximo**.
+- En una sola CPU, con tareas independientes y desalojo permitido, EDF puede cumplir todos los plazos si existe una planificación que los cumpla bajo esas condiciones.
 
 ---
 
-#### Ejemplo EDF
+**Ejemplo EDF**
 
 | Tarea | Período | Tiempo de ejecución | Deadline |
 |-------|---------|---------------------|----------|
@@ -494,22 +527,30 @@ Los **sistemas de tiempo real** son aquellos donde las tareas tienen **deadlines
 - t=0: T1(deadline=20), T2(deadline=5), T3(deadline=10). Menor deadline = T2 → ejecuta T2
 - t=2: T2 termina su instancia. T1(deadline=20), T3(deadline=10). Menor = T3 → ejecuta T3
 - t=4: T3 termina. Solo T1(deadline=20). Ejecuta T1.
-- t=5: Nueva instancia T2(deadline=10). T1 restante=1, deadline=20. T2 deadline=10 < 20 → desaloja T1, ejecuta T2
-- t=7: T2 termina. T1 restante=1. Ejecuta T1.
-- t=8: T1 termina su primera instancia.
+- t=5: Nueva instancia T2(deadline=10). T1 restante=2, deadline=20. T2 deadline=10 < 20 → desaloja T1, ejecuta T2
+- t=7: T2 termina. T1 restante=2. Ejecuta T1.
+- t=9: T1 termina su primera instancia.
 
 **Diagrama de Gantt:**
 
-```
-  0   2   4   5   7 8        10      15      20
-  |───|───|───|───|─|─────────|───────|───────|
-  |T2 |T3 |T1 |T2 |T1 (resto) ...
-  └───┴───┴───┴───┴─...
+```text
+  0    2    4    5    7    9
+  | T2 | T3 | T1 | T2 | T1 |
 ```
 
 ---
 
-### 5.8 Scheduling en SMP (Multiprocesadores)
+## 5. Política y mecanismo
+
+Hasta aquí vimos cómo el *scheduler* decide qué proceso recibe la **CPU**. A veces, un proceso tiene varios hijos bajo su control y sabe que el trabajo de uno de ellos es más urgente que el de los demás. Si el scheduler desconoce esa información, puede elegir un orden que retrase el trabajo más urgente.
+
+Una forma de resolverlo es separar el **mecanismo de scheduling** de la **política de scheduling**. El mecanismo está en el kernel y se encarga de elegir y ejecutar un proceso según ciertos parámetros. La política define qué trato debe recibir cada proceso. Por ejemplo, el padre puede indicar qué hijo debería tener mayor prioridad, dentro de los límites que impone el sistema operativo. El scheduler usa esa prioridad al decidir a quién darle la **CPU**.
+
+---
+
+## 6. Temas complementarios
+
+### 6.1 Schduling en multiprocesadores (SMP)
 
 En sistemas con múltiples CPUs, el scheduling es un problema diferente.
 
@@ -527,9 +568,7 @@ En sistemas con múltiples CPUs, el scheduling es un problema diferente.
 - **Push migration:** un proceso periodicamente verifica la carga y *empuja* procesos desde CPUs sobrecargadas a CPUs ociosas
 - **Pull migration:** una CPU ociosa *jala* un proceso de una CPU ocupada
 
----
-
-## 6. NUMA — Non-Uniform Memory Access
+### 6.2 NUMA — Non-Uniform Memory Access
 
 En sistemas con múltiples procesadores, la memoria puede no ser uniforme:
 
@@ -551,17 +590,15 @@ En sistemas con múltiples procesadores, la memoria puede no ser uniforme:
 - El acceso a la memoria de otra CPU es **más lento**
 - El scheduler debe tener en cuenta dónde vive la memoria de cada proceso y asignarlo a la CPU correcta
 
----
-
-## 7. El Linux CFS Scheduler
+### 6.3 El planificador CFS de Linux
 
 El **CFS** (Completely Fair Scheduler) es el scheduler estándar de Linux desde 2007. Implementa una forma de Round Robin equitativo usando una estructura de datos eficiente.
 
-### 7.1 vruntime (Virtual Runtime)
+**vruntime (Virtual Runtime)**
 
 Cada proceso tiene un atributo llamado **vruntime**: cuánto tiempo de CPU "virtual" ha consumido. El proceso con **menor vruntime** es el que más necesita CPU y ejecuta primero.
 
-### 7.2 Árbol Rojo-Negro
+**Árbol Rojo-Negro**
 
 Los procesos listos se organizan en un **árbol rojo-negro** (balanced binary search tree) con clave = vruntime:
 
@@ -582,18 +619,46 @@ Los procesos listos se organizan en un **árbol rojo-negro** (balanced binary se
 - Es el proceso que ha recibido **menos tiempo de CPU** proporcionalmente
 - Linux cachea el nodo más a la izquierda en `rb_leftmost` para acceso O(1)
 
-### 7.3 Funcionamiento
+**Funcionamiento**
 
 1. El proceso con menor `vruntime` ejecuta
 2. Mientras ejecuta, su `vruntime` aumenta
 3. Eventualmente, otro proceso tiene menor `vruntime` → context switch
 4. Los procesos con alta prioridad tienen su `vruntime` incrementado más lento (reciben más CPU)
 
+### 6.4 Consideraciones Prácticas
+
+**Fairness: ¿entre procesos o usuarios?**
+
+Un usuario puede tener varios procesos. ¿El scheduling debe ser equitativo entre **procesos** o entre **usuarios**? Si el usuario A tiene 10 procesos y el usuario B tiene 1, ¿el usuario A recibe 10 veces más CPU?
+
+**Procesos hijos**
+
+Si un proceso lanza muchos procesos hijos, ¿cuentan como parte de la cuota del padre? ¿Heredan su prioridad?
+
+**Procesos CPU-intensivos**
+
+Si un proceso consume mucha CPU, ¿lo prioritizo (tiene trabajo) o lo castigo (está abusando del sistema)? Tal vez haya usuarios hostiles intentando hacer un ataque de denegación de servicio.
+
+**Heurísticas útiles**
+
+- Si un proceso **abre una terminal**, muy probablemente va a volverse interactivo → darle mayor prioridad
+- Se puede usar **análisis estático** para predecir comportamiento
+- Los procesos que hacen E/S frecuente son "buenos compañeros" y suelen recibir crédito extra
+
+**Cómo se evalúa un scheduler en la práctica**
+
+- **Modelos matemáticos:** basados en teoría de colas
+- **Simulación:** con trazas de carga real o benchmarks estandarizados
+- **Prueba en producción:** prueba/error/corrección, ajustando a medida que cambian los patrones de uso
+
 ---
 
-## 8. Comparación de Algoritmos
+## 7. Comparación de algoritmos y fórmulas
 
-### Resumen numérico
+### 7.1 Comparación de algoritmos
+
+**Resumen numérico**
 
 Usando el ejemplo: P1(burst=10), P2(burst=5), P3(burst=8), todos con llegada ≈ 0:
 
@@ -604,7 +669,7 @@ Usando el ejemplo: P1(burst=10), P2(burst=5), P3(burst=8), todos con llegada ≈
 | RR (q=4) | 19.33 | 11.67 | Muy bueno |
 | Prioridades (NP) | Variable | Variable | Puede ser malo |
 
-### Tabla de características
+**Tabla de características**
 
 | Algoritmo | Preemptive | Starvation | Overhead | Mejor para |
 |-----------|-----------|------------|----------|------------|
@@ -615,42 +680,23 @@ Usando el ejemplo: P1(burst=10), P2(burst=5), P3(burst=8), todos con llegada ≈
 | **Múlt. Colas** | Sí | Posible | Medio-alto | Sistemas de propósito general |
 | **EDF** | Sí | No | Alto | Tiempo real |
 
----
+### 7.2 Resumen de fórmulas
 
-## 9. Consideraciones Prácticas
+**Métricas clave**
 
-### 9.1 Fairness: ¿entre procesos o usuarios?
+Para comparar algoritmos usaremos:
 
-Un usuario puede tener varios procesos. ¿El scheduling debe ser equitativo entre **procesos** o entre **usuarios**? Si el usuario A tiene 10 procesos y el usuario B tiene 1, ¿el usuario A recibe 10 veces más CPU?
-
-### 9.2 Procesos hijos
-
-Si un proceso lanza muchos procesos hijos, ¿cuentan como parte de la cuota del padre? ¿Heredan su prioridad?
-
-### 9.3 Procesos CPU-intensivos
-
-Si un proceso consume mucha CPU, ¿lo prioritizo (tiene trabajo) o lo castigo (está abusando del sistema)? Tal vez haya usuarios hostiles intentando hacer un ataque de denegación de servicio.
-
-### 9.4 Heurísticas útiles
-
-- Si un proceso **abre una terminal**, muy probablemente va a volverse interactivo → darle mayor prioridad
-- Se puede usar **análisis estático** para predecir comportamiento
-- Los procesos que hacen E/S frecuente son "buenos compañeros" y suelen recibir crédito extra
-
-### 9.5 Cómo se evalúa un scheduler en la práctica
-
-- **Modelos matemáticos:** basados en teoría de colas
-- **Simulación:** con trazas de carga real o benchmarks estandarizados
-- **Prueba en producción:** prueba/error/corrección, ajustando a medida que cambian los patrones de uso
-
----
-
-## 10. Resumen de Fórmulas
+- **Tiempo de llegada (arrival time):** cuándo llega el proceso al sistema
+- **Tiempo de burst (burst time):** cuánto tiempo de CPU requiere una ráfaga
+- **Tiempo de finalización (completion time):** cuándo termina
+- **Turnaround time:** `completion time - arrival time` (tiempo total en el sistema)
+- **Waiting time:** suma de los intervalos en estado **listo**. En los ejercicios de una sola ráfaga sin bloqueos, equivale a `turnaround time - burst time`.
+- **Response time:** tiempo hasta la primera respuesta (útil para sistemas interactivos)
 
 | Métrica | Fórmula |
 |---------|---------|
 | **Turnaround time** | `completion_time - arrival_time` |
-| **Waiting time** | `turnaround_time - burst_time` |
+| **Waiting time** | Suma de los intervalos en estado **listo**. En una sola ráfaga sin bloqueos, `turnaround_time - burst_time`. |
 | **Response time** | `first_execution_time - arrival_time` |
 | **Turnaround promedio** | `Σ turnaround_i / n` |
 | **Waiting promedio** | `Σ waiting_i / n` |
@@ -676,3 +722,9 @@ Si un proceso consume mucha CPU, ¿lo prioritizo (tiene trabajo) o lo castigo (e
 | **Aging** | Aumentar prioridad con el tiempo para evitar inanición |
 | **Afinidad** | Preferir que un proceso use siempre el mismo procesador (caché) |
 | **CFS** | Completely Fair Scheduler de Linux, usa árbol rojo-negro con vruntime |
+
+---
+
+## Referencias
+
+- Andrew S. Tanenbaum y Herbert Bos. *Modern Operating Systems*, 5.ª edición, capítulo 2, sección 2.5.
