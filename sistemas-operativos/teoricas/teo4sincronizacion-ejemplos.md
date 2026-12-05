@@ -1,4 +1,4 @@
-# Sincronización entre Procesos (Parte 2)
+# Ejemplos de sincronización entre procesos
 
 **Sistemas Operativos — FCEyN, Universidad de Buenos Aires**
 
@@ -26,14 +26,14 @@ $$
 La mejor solución aquí es utilizar semáforos. Vamos con un pseudocódigo:
 
 ```c
-semaphore sem[N+1];
+semaphore sem[N];
 
 proc init() {
-  for (int i = 0; i < N+1; i++) {
+  for (int i = 0; i < N; i++) {
     sem[i] = 0;
   }
 
-  for (int i = 0; i < N + 1; i++) {
+  for (int i = 0; i < N; i++) {
     spawn P(i);
   }
 
@@ -43,9 +43,13 @@ proc init() {
 proc P(int i) {
   sem[i].wait();
   printf("Soy el proceso %d\n", i);
-  sem[i+1].signal();
+  if (i + 1 < N) {
+    sem[i + 1].signal();
+  }
 }
 ```
+
+Por ejemplo, con tres procesos, aunque $P_2$ llegue primero a su `wait()`, espera a que $P_1$ le dé la señal. A su vez, $P_1$ espera la señal de $P_0$. La salida queda en orden 0, 1, 2.
 
 Ahora la pregunta del millón: ¿es correcto este programa?
 
@@ -124,7 +128,7 @@ proc P(i) {
 }
 ```
 
-Notemos que esta solución no es correcta, ya que $N-1$ procesos se quedan bloqueados en la línea `barrera.wait()`. Esto sucede porque hay un único `barrera.signal()`. Este programa solo cumple la propiedad de *safety* (ningún $b(j)$ se ejecuta antes de tiempo), pero no alcanza con eso, ya que caemos en un bloqueo permanente por **deadlock** (falla de *liveness*).
+Con tres procesos, supongamos que $P_0$ y $P_1$ completan `a(i)` y se bloquean. Cuando $P_2$ completa su primera fase, emite una sola señal. Si esa señal libera a $P_0$, entonces $P_0$ y $P_2$ pueden ejecutar `b(i)`, pero $P_1$ queda bloqueado. La barrera respeta el orden entre las dos fases (*safety*) y falla en garantizar que todos pasen (*liveness*).
 
 ---
 
@@ -162,7 +166,7 @@ En palabras simples, el sistema te garantiza matemáticamente que, en algún mom
 
 ## 9. Rendezvous: solución
 
-La solución para este problema es sacar el `else` de la solución original:
+La solución para una barrera de un solo uso es sacar el `else` de la solución original para que cada proceso le pase la señal al siguiente:
 
 ```c
 atomic<int> cant = 0;
@@ -180,6 +184,8 @@ proc P(i) {
   b(i);
 }
 ```
+
+Si llegan en orden $P_0$, $P_1$, $P_2$, el último emite la primera señal. El proceso que se desbloquea emite otra señal para que el que todavía espera también pueda pasar. El orden en que ejecutan `b(i)` puede variar, porque todos ya completaron `a(i)`.
 
 ## 10. Formalizando
 
@@ -280,7 +286,7 @@ El semáforo `rd` protege la variable `readers`. El primer lector que llega toma
 
 ### 13.2 Problema: inanición de escritores
 
-Esta solución **cumple SWMR** (safety) pero puede violar **STARVATION-FREEDOM**. Si siempre hay al menos un lector activo, los escritores nunca podrán acceder. Se dice que los lectores tienen prioridad implícita sobre los escritores.
+Esta solución **cumple SWMR** (safety) pero puede violar **STARVATION-FREEDOM**. Si siempre hay al menos un lector activo, los escritores nunca podrán acceder. Se dice que los lectores tienen prioridad implícita sobre los escritores. Por ejemplo, L1 empieza a leer y E1 pide escribir. Si L2 empieza a leer antes de que termine L1, y L3 entra antes de que termine L2, el contador puede mantenerse por encima de cero indefinidamente y E1 sigue esperando.
 
 ## 14. Filósofos que cenan
 

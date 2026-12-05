@@ -116,10 +116,10 @@ Repositorio con guías resueltas, resúmenes, parciales y talleres de mi cursada
 | [Teorica 1 — Procesos y API del SO](sistemas-operativos/teoricas/teo1-procesos-y-threads.md) | Syscalls, Threads y Procesos. |
 | [Teorica 2 — IPC](sistemas-operativos/teoricas/teo2-ipc.md) | InterProcess Comunication, Sockets, Pipes, etc.  |
 | [Teorica 3 — Scheduling](sistemas-operativos/teoricas/teo3-scheduling.md) | Politicas, algortimos y tipos de schedulers. |
-| [Teorica 4 — Sincronizacion entre procesos p1](sistemas-operativos/teoricas/teo4-sincronizacion-p1.md)|Semaforos, Condiciones de carrera, Deadlocks y Sincronizacion en tre procesos. |
-| [Teorica 4 — Sincronizacion entre procesos p2](sistemas-operativos/teoricas/teo4-sincronizacion-p2.md)|Ejemplos practicos.|
+| [Teorica 4 — Sincronizacion entre procesos p1](sistemas-operativos/teoricas/teo4-sincronizacion.md)|Semaforos, Condiciones de carrera, Deadlocks y Sincronizacion en tre procesos. |
+| [Teórica 4 — Ejemplos de sincronización entre procesos](sistemas-operativos/teoricas/teo4sincronizacion-ejemplos.md) | Turnos, barreras, lectores y escritores, filósofos y el barbero dormilón. |
 | [Teorica 5 — Administración de memoria](sistemas-operativos/teoricas/teo5-memoria.md)|Organización de la memoria, segmentación, paginación, algoritmos de paginación, etc. |
-| [Teorica 6 — Entrada/Salida — Drivers](sistemas-operativos/teoricas/teo6-drivers.md)|Organización de la memoria, segmentación, paginación, algoritmos de paginación, etc. |
+| [Teorica 6 — Entrada/Salida — Drivers](sistemas-operativos/teoricas/teo6-drivers-entrada-salida.md)|Organización de la memoria, segmentación, paginación, algoritmos de paginación, etc. |
 | [Teorica 7 — Sistema de archivos](sistemas-operativos/teoricas/teo7-sistema-de-archivos.md)| Sistema de archivos de un **SO**. |
 | [Teorica 8 — Seguridad](/sistemas-operativos/teoricas/teo8-seguridad.md)| Seguridad de la informacion. |
 
