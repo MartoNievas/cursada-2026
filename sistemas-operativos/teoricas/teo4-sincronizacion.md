@@ -1,10 +1,18 @@
-# Sincronización entre Procesos (Parte 1)
+# Sincronización entre Procesos
 
 **Sistemas Operativos — FCEyN, Universidad de Buenos Aires**
 
 ---
 
-## 1. ¿Por qué vemos esto?
+## 1. Condiciones de carrera y secciones críticas
+
+### 1.1 Motivación
+
+Los procesos con frecuencia requieren sincronizarse y comunicarse con otros procesos, en la teorica 2 vimos todo lo relacionado con [IPC](teo2-ipc.md), en esta vamos a explorar todo lo relacionado con sincronizacion entre procesos. Dos problemas que buscamos atacar son:
+
+* Que dos procesos o threads no se interpongan el el camino del otro; por ejemplo, dos threads en un sistema de reserva de aerolineas intentando tomar el utlimo asiento disponible.
+
+* Mantener la secuencia de ejecucion correcta cuando existen dependencias entre threads o procesos, por ejemplo si el thread A imprime los datos que produce el thread B este primero debe quedarse bloqueado hasta que B produzca.
 
 Las principales motivaciones para estudiar la sincronización entre procesos son:
 
@@ -12,13 +20,9 @@ Las principales motivaciones para estudiar la sincronización entre procesos son
 - Además es importantísimo en el mundo de los **SO** ya que tenemos muchas estructuras compartidas y mucha contención.
 - Recordemos que una de las características deseadas de un **SO** es que maneje contención y concurrencia de manera correcta y eficiente.
 
----
+### 1.2 Ejemplo del fondo de donaciones
 
-## 2. Veamos un ejemplo incorrecto
-
-Contamos con 2 procesos:
-
-- Uno tiene que incrementar el número de ticket y el otro manejar el fondo acumulado.
+Dos procesos ejecutan `donar()` y comparten el fondo acumulado y el número de ticket.
 
 Contamos con el siguiente código en C y en ASM:
 
@@ -42,36 +46,31 @@ store ticket
 return reg
 ```
 
-### 2.1 Veamos un posible scheduling
+**Intercalación de las operaciones.** La diapositiva 7 parte de un fondo de 100 y del ticket 5. P₁ dona 10 y P₂ dona 20. La tabla muestra los pasos en los que se pierden las actualizaciones.
 
-![scheduling](img/scheduling.png)
+| Estado compartido | Lecturas antes de escribir | Escrituras | Resultado |
+|-------------------|----------------------------|------------|-----------|
+| `fondo` | Ambos leen 100. | P₁ escribe 110 y luego P₂ escribe 120. | El fondo queda en 120. |
+| `ticket` | Ambos leen 5. | Ambos escriben 6. | Los dos reciben el ticket 6. |
 
 Podemos notar que la ejecución terminó con un resultado inválido. En caso de ejecutarse secuencialmente, los resultados posibles eran 130 para el fondo y cada usuario recibiría los tickets 6 y 7 en algún orden. Aquí lo que sucedió fue una **Condición de Carrera**.
 
----
+### 1.3 Condición de carrera
 
-## 3. Condición de Carrera
-
-**Definición:** Dos o más procesos o hilos acceden y modifican datos compartidos al mismo tiempo, y el resultado final depende del orden o interleaving en que se ejecutan esas operaciones.
+**Definición:** Dos o más procesos o threads acceden y modifican datos compartidos al mismo tiempo, y el resultado final depende del orden o interleaving en que se ejecutan esas operaciones.
 
 Se dice que hay una condición de carrera cuando:
 
-- Existe **estado compartido** (por ejemplo la variable `ticket`).
+- Existe **estado compartido** (por ejemplo la variable `ticket`), este estado compartido puede residir tanto en memoria principal como en disco.
 - Hay **accesos concurrentes** (sin sincronización adecuada).
 - Al menos uno de esos accesos es de escritura.
 - El resultado del programa es **no determinista**.
 
 > Las condiciones de carrera no son un problema menor: bugs de este tipo afectaron sistemas reales como MySQL, Apache, Mozilla y OpenOffice, e incluso causaron fallas en sistemas financieros de alto impacto.
 
-### 3.1 Requerimientos para evitarla
+### 1.4 Secciones críticas
 
-Para resolver correctamente una condición de carrera, toda solución debe cumplir 3 requerimientos:
-
-| Requerimiento | Descripción |
-|---------------|-------------|
-| **Exclusión mutua** | Si un proceso $P_i$ se está ejecutando en una **sección crítica**, los otros procesos no podrán ejecutar en una **sección crítica**. |
-| **Progreso** | Si ningún proceso está ejecutando en su sección crítica y existen procesos que desean entrar, solo aquellos que no están en su sección restante pueden participar en la decisión, y esta no puede postergarse indefinidamente. |
-| **Espera acotada** | Existe un límite en la cantidad de veces que otros procesos pueden entrar en sus secciones críticas después de que un proceso haya solicitado entrar y antes de que dicha solicitud sea concedida. |
+Una **sección crítica** es la parte del programa que accede a un recurso compartido, como una variable o un archivo. La **exclusión mutua** garantiza que solo un proceso a la vez pueda ejecutar una sección crítica que protege ese recurso. Cada proceso ejecuta un protocolo de entrada antes de acceder al recurso y un protocolo de salida cuando termina.
 
 Estructura general de un programa típico:
 
@@ -84,25 +83,25 @@ while(true) {
 }
 ```
 
+### 1.5 Requisitos de una solucion
+
+La solución debe funcionar sin depender de la velocidad relativa de los procesos ni de la cantidad de CPU. Además, debe ofrecer tres garantías:
+
+| Requerimiento | Descripción |
+|---------------|-------------|
+| **Exclusión mutua** | Si un proceso $P_i$ se está ejecutando en una **sección crítica**, los otros procesos no podrán ejecutar en una **sección crítica**. |
+| **Progreso** | Si ningún proceso está ejecutando en su sección crítica y existen procesos que desean entrar, solo aquellos que no están en su sección restante pueden participar en la decisión, y esta no puede postergarse indefinidamente. |
+| **Espera acotada** | Existe un límite en la cantidad de veces que otros procesos pueden entrar en sus secciones críticas después de que un proceso haya solicitado entrar y antes de que dicha solicitud sea concedida. |
+
 ---
 
-## 4. El problema de las secciones críticas
+## 2. Exclusión mutua con espera activa
 
-### 4.1 ¿Qué es una sección crítica?
+En esta seccion vamos a analizar varias propuestas para lograr la exclusion mutua, de modo que mientras un proceso esta ocupado actualizando memoria compartida en su seccion critica, ningun otro proceso entre en la misma y cause problemas.
 
-> **Aclaración:** CRIT refiere a sección crítica.
+### 2.1 Interrupciones, kernels y locks
 
-Una sección crítica es un segmento de código tal que:
-
-- Solo hay un proceso a la vez en **CRIT**.
-- Todo proceso que esté esperando a entrar en **CRIT** lo va a hacer.
-- Ningún proceso fuera de **CRIT** puede bloquear a otro.
-
-A nivel de código se implementa con dos llamados: uno para entrar y otro para salir de la sección crítica. Entrar a la sección crítica es como poner el cartelito de "no molestar" en la puerta. Si logramos implementar exitosamente secciones críticas, contamos con herramientas para que varios procesos puedan compartir datos sin estorbarse.
-
-### 4.2 ¿Cómo se implementa una sección crítica?
-
-El problema de secciones críticas se puede resolver de manera sencilla en un entorno de un solo núcleo si se pudieran evitar las interrupciones mientras se modifica una variable compartida. Desafortunadamente, esta solución no es viable en entornos multiprocesador, ya que deshabilitar las interrupciones puede ser costoso en tiempo.
+**Deshabilitar interrupciones.** En un solo núcleo, el kernel puede deshabilitar las interrupciones durante una actualización breve para evitar que un manejador de interrupciones acceda a una estructura a medio actualizar. En un multiprocesador, esto solo afecta a la CPU que ejecuta la instrucción. Las demás CPU pueden seguir accediendo al estado compartido.
 
 Existen dos enfoques generales para manejar secciones críticas en **sistemas operativos**:
 
@@ -111,16 +110,13 @@ Existen dos enfoques generales para manejar secciones críticas en **sistemas op
 
 > Un kernel no preemptivo está prácticamente libre de condiciones de carrera sobre estructuras de datos del kernel, ya que hay solo un proceso de kernel activo a la vez. En los kernels preemptivos ocurre lo contrario: pueden haber múltiples procesos de kernel en simultáneo.
 
-Otra manera de implementación es mediante **locks**, variables booleanas compartidas:
+**Variable de bloqueo.** Un proceso lee el valor de `lock`. Si vale `0`, escribe `1` y entra en la sección crítica. Al salir, vuelve a ponerlo en `0`. Como la lectura y la escritura son operaciones separadas, dos procesos pueden leer `0` antes de que cualquiera escriba `1`. Ambos entrarían y se violaría la **exclusión mutua**.
 
-- Al entrar a la sección crítica se pone en `1`.
-- Al salir, se pone en `0`.
+**Alternancia estricta.** Una variable compartida `turn` indica a cuál de los dos procesos le toca entrar. Cuando sale de la sección crítica, le cede el turno al otro. Esto garantiza la exclusión mutua, pero viola el **progreso**. Si el turno es de $P_1$ y este sigue en su sección restante, $P_0$ debe esperar aunque la sección crítica esté libre.
 
-Sin embargo, este enfoque no garantiza los 3 requerimientos antes vistos, en particular no garantiza la **exclusión mutua**. Existe un algoritmo correcto con este enfoque llamado **Solución de Peterson**.
+### 2.2 Solución de Peterson
 
----
-
-## 5. Solución de Peterson
+Peterson combina el turno con un indicador de intención por proceso. El turno desempata cuando ambos quieren entrar en la sección crítica.
 
 La solución de **Peterson** cumple con los 3 requerimientos y hace una correcta implementación de secciones críticas. Se restringe a 2 procesos $P_0$ y $P_1$, que alternan entre sección crítica y sección restante. Para referirse al otro proceso se usa $P_j$, donde $j = 1 - i$.
 
@@ -151,9 +147,7 @@ while(true) {
 
 > **Problema:** este algoritmo tiene inconvenientes con arquitecturas y compiladores modernos, ya que estos implementan optimizaciones que pueden reorganizar el código, lo que podría provocar que ambos procesos entren en la sección crítica a la vez, generando una condición de carrera.
 
----
-
-## 6. Soluciones basadas en hardware
+### 2.3 Soporte de hardware y TestAndSet
 
 > **Aclaración:** voy a llamar **HW** al hardware en algunas ocasiones.
 
@@ -184,154 +178,11 @@ do {
 } while(true);
 ```
 
-**Problema:** el ciclo interno consume mucho **CPU** ya que está vacío y no hace nada. Una posible solución sería usar la syscall `sleep`, pero ¿cuánto tiempo?
+### 2.4 Spin locks y operaciones atómicas
 
-- Si es mucho → perdemos tiempo innecesariamente.
-- Si es poco → desperdiciamos **CPU**.
+Un **spin lock** es un lock que usa **espera activa** (*busy waiting*). Mientras está ocupado, el proceso que intenta adquirirlo sigue ejecutando un bucle hasta que puede tomarlo.
 
----
-
-## 7. Productor-Consumidor
-
-Ambos comparten un buffer de tamaño limitado más algunos índices para saber dónde se colocó el último elemento, si hay alguno, etc. A este problema a veces se lo conoce como *bounded buffer* (*buffer acotado*).
-
-- Productor pone elementos en el buffer.
-- Consumidor los saca.
-- De nuevo tenemos un problema de concurrencia, ambos quieren actualizar las mismas variables.
-- Pero en este caso hay un problema adicional.
-- Si el Productor quiere poner algo cuando el buffer está lleno o el Consumidor quiere sacar algo cuando el buffer está vacío, deben esperar.
-- ¿Pero cuánto?
-- Podríamos hacer **busy waiting**, pero podemos perder mucho tiempo.
-- Podríamos usar `sleep()`-`wakeup()`. ¿Podríamos?
-
-### 7.1 El lost wakeup problem
-
-Pensemos en el consumidor:
-
-```c
-if (cant == 0) sleep();
-```
-
-Y el productor:
-
-```c
-agregar(item, buffer);
-cant++;
-wakeup();
-```
-
-Miremos un posible interleaving:
-
-| Consumidor | Productor | Variables |
-|------------|-----------|-----------|
-| | | `cant==0, buffer==[]` |
-| | `agregar(i1, buffer)` | `cant==0, buffer==[i1]` |
-| `¿ cant==0 ?` | | |
-| | `cant++` | `cant==1, buffer==[i1]` |
-| | `wakeup()` | |
-| `sleep()` | | |
-
-Resultado: el `wakeup()` se pierde y el sistema se traba. A este problema se lo conoce como el *lost wakeup problem*.
-
----
-
-## 8. Semáforos
-
-Para solucionar estos problemas **Dijkstra** inventó los semáforos.
-
-Un semáforo es una variable entera con las siguientes características:
-
-- Se le puede inicializar en cualquier valor.
-- Solo se puede manipular mediante 2 operaciones:
-  - `wait()` (también llamada `P()` o `down()`).
-  - `signal()` (también llamada `V()` o `up()`).
-- Ambas se implementan de tal manera que se ejecutan sin interrupciones.
-
-```c
-wait(s):   while (s <= 0) dormir(); s--;
-signal(s): s++; if (alguien espera por s) despertar a alguno;
-```
-
-Un tipo especial de semáforos que tienen dominio binario son los **mutex**, de *mutual exclusion*.
-
-### 8.1 Productor-Consumidor con semáforos
-
-```c
-semaforo mutex = 1;
-semaforo llenos = 0;
-semaforo vacios = N; // Capacidad del buffer.
-
-void productor() {
-    while(true) {
-        item = producir_item();
-        wait(vacios);
-        // Hay lugar. Ahora necesito acceso exclusivo.
-        wait(mutex);
-        agregar(item, buffer);
-        cant++;
-        // Listo, que sigan los demás.
-        signal(mutex);
-        signal(llenos);
-    }
-}
-
-void consumidor() {
-    while(true) {
-        wait(llenos);
-        // Hay algo. Ahora necesito acceso exclusivo.
-        wait(mutex);
-        item = sacar(buffer);
-        cant--;
-        // Listo, que sigan los demás.
-        signal(mutex);
-        signal(vacios);
-        hacer_algo(item);
-    }
-}
-```
-
-### 8.2 Implementación de semáforos
-
-La implementación estándar define un struct con un valor y una lista de procesos:
-
-```c
-typedef struct {
-    int value;
-    struct process* list;
-} semaphore;
-```
-
-Cuando un proceso debe esperar un semáforo, es añadido a la lista. `signal()` remueve un proceso de la lista de espera y lo despierta:
-
-```c
-wait(semaphore* S) {
-    S->value--;
-    if (S->value < 0) {
-        add_to_list(S->list, getpid());
-        sleep();
-    }
-}
-
-signal(semaphore* S) {
-    S->value++;
-    if (S->value <= 0) {
-        P = remove_from_list(S->list);
-        wakeup(P);
-    }
-}
-```
-
-### 8.3 Pueden fallar...
-
-El sistema basado en semáforos puede fallar si me olvido un `signal` o invierto el orden. Lo que pasa es que el proceso A se queda esperando a que suceda algo que solo B puede provocar, pero B a su vez está esperando algo de A. A esta situación se la conoce como **deadlock** y es una de las pestes de la concurrencia.
-
----
-
-## 9. Spin Locks y objetos atómicos
-
-### 9.1 TASLock
-
-Los lenguajes de alto nivel modernos proveen objetos atómicos para implementar secciones críticas sin depender del SO. Un objeto atómico básico provee operaciones como `getAndSet()` y `testAndSet()`, implementadas de manera indivisible a nivel de hardware:
+**TASLock.** Los lenguajes de alto nivel modernos proveen objetos atómicos para implementar secciones críticas sin depender del SO. Un objeto atómico básico provee operaciones como `getAndSet()` y `testAndSet()`, implementadas de manera indivisible a nivel de hardware:
 
 ```c
 atomic bool getAndSet(bool b) {
@@ -345,7 +196,7 @@ atomic bool testAndSet() {
 }
 ```
 
-Con esto se puede construir un mutex llamado **TASLock**, también conocido como *spin lock*:
+Con esto se puede construir un **TASLock**, un spin lock implementado con `testAndSet()`:
 
 ```c
 atomic<bool> reg;
@@ -377,9 +228,7 @@ int donar(int donacion) {
 
 El problema del TASLock es el **busy waiting**: el ciclo interno consume muchísima CPU y perjudica al resto de los procesos.
 
-### 9.2 TTASLock (local spinning)
-
-Una mejora al TASLock es probar antes de ejecutar el `testAndSet()`, técnica llamada *local spinning*:
+**TTASLock (local spinning).** Una mejora al TASLock es probar antes de ejecutar el `testAndSet()`, técnica llamada *local spinning*:
 
 ```c
 void lock() {
@@ -400,9 +249,7 @@ Mientras el lock está tomado, el proceso lee desde su caché local en lugar de 
 | **TTASLock** | Tiempo crece más suavemente |
 | **IdealLock** | Tiempo constante (sin overhead) |
 
-### 9.3 Otros objetos atómicos
-
-El hardware también provee registros *Read-Modify-Write* atómicos:
+**Otras operaciones atómicas.** El hardware también provee registros *Read-Modify-Write* atómicos:
 
 ```c
 atomic int getAndInc() {
@@ -437,21 +284,105 @@ int donar(int donacion) {
 
 Esta solución es **wait-free**: ningún proceso queda bloqueado esperando a otro, y hay mayor concurrencia que con semáforos.
 
+### 2.5 Costo de la espera activa
+
+**Problema.** El ciclo interno consume mucho **CPU** ya que está vacío y no hace nada. Una posible solución sería usar la syscall `sleep`, pero ¿cuánto tiempo?
+
+- Si es mucho → perdemos tiempo innecesariamente.
+- Si es poco → desperdiciamos **CPU**.
+
 ---
 
-## 10. Mutex reentrante
+## 3. Bloqueo, productor–consumidor y semáforos
 
-¿Qué pasa si un proceso usa un TASLock recursivamente?
+En la espera activa, el proceso sigue usando CPU mientras comprueba si puede avanzar. Con las primitivas de bloqueo, `sleep()` suspende al proceso y `wakeup()` permite reanudarlo cuando cambia el estado compartido.
+
+### 3.1 Productor–consumidor con `sleep()` y `wakeup()`
+
+Un productor y un consumidor comparten un **buffer acotado** de capacidad `N`. El productor agrega elementos, el consumidor los retira y ambos actualizan `cant`, la cantidad de elementos almacenados.
+
+Si el buffer está lleno (`cant == N`), el productor llama a `sleep()` y espera a que se libere un lugar. Si está vacío (`cant == 0`), el consumidor llama a `sleep()` y espera a que aparezca un elemento. El productor llama a `wakeup()` cuando `cant` pasa de `0` a `1`. El consumidor hace lo mismo cuando `cant` baja de `N` a `N - 1`.
+
+**Pérdida de una notificación (*lost wakeup*).** El consumidor lee `cant == 0`, pero el planificador lo desaloja antes de que llame a `sleep()`. Mientras tanto, el productor agrega un elemento y llama a `wakeup()`. Como el consumidor sigue despierto, el aviso se pierde. Cuando vuelve a ejecutarse, el consumidor se duerme basándose en el valor que había leído. Si el productor termina de llenar el buffer, también se bloquea y ambos quedan esperando.
+
+**Bit de notificación pendiente.** Si `wakeup()` llega antes de que el proceso se duerma, se puede guardar el aviso en un bit. Al llamar a `sleep()`, el proceso limpia el bit y sigue ejecutándose. Si llegan varios avisos, un solo bit los registra como uno. En la solución con semáforos, los contadores permiten registrar cuántos elementos y lugares libres hay disponibles.
+
+### 3.2 Semáforos
+
+Un **semáforo** es un contador sincronizado que se inicializa con un valor entero no negativo. Cada unidad representa un permiso disponible.
+
+- **`wait()`** (también `P()` o `down()`) toma un permiso. Si el contador está en cero, el proceso se bloquea hasta que pueda tomar uno.
+- **`signal()`** (también `V()` o `up()`) devuelve o agrega un permiso. Si hay procesos esperando, permite que uno avance. Si nadie espera, el permiso queda disponible para un `wait()` futuro.
+
+La implementación coordina atómicamente el contador y la cola de espera. En particular, un `signal()` no puede perderse entre la comprobación de que faltan permisos y el registro del proceso como bloqueado.
+
+Un **mutex** es un lock que garantiza la **exclusión mutua**. En los ejemplos con semáforos, usamos un semáforo binario como mutex: `1` significa que está libre y `0` que está ocupado. El proceso hace `wait(&mutex)` antes de entrar a la sección crítica y `signal(&mutex)` al salir, para que otro pueda entrar.
+
+### 3.3 Productor–consumidor con semáforos
+
+`empty` registra los lugares libres y se inicializa en `N`. `full` registra los elementos disponibles y empieza en `0`. El semáforo binario `mutex` protege las operaciones sobre el buffer.
 
 ```c
-void f() {
+semaphore mutex = 1;
+semaphore empty = N;
+semaphore full = 0;
+
+void producer(void) {
+    while (true) {
+        int item = produce_item();
+        wait(&empty);
+        wait(&mutex);
+        insert_item(item);
+        signal(&mutex);
+        signal(&full);
+    }
+}
+
+void consumer(void) {
+    while (true) {
+        wait(&full);
+        wait(&mutex);
+        int item = remove_item();
+        signal(&mutex);
+        signal(&empty);
+        consume_item(item);
+    }
+}
+```
+
+Cada proceso reserva primero un lugar o un elemento y luego adquiere `mutex`. Si el consumidor adquiriera `mutex` con el buffer vacío y después esperara en `full`, el productor no podría adquirir `mutex` para insertar el elemento que lo desbloquearía. Ese orden provoca un **deadlock**. Omitir un `signal()` también puede dejar a un proceso esperando indefinidamente.
+
+### 3.4 Lectores y escritores con semáforos
+
+Varios lectores pueden acceder a una base de datos al mismo tiempo. Un escritor necesita acceso exclusivo. La solución usa un contador `rc` de lectores activos, inicializado en `0`, y dos semáforos binarios inicializados en `1`. `mutex` protege el contador y `db` controla el acceso a la base de datos.
+
+**Lector.** Toma `mutex` e incrementa `rc`. Si es el primero, hace `wait(&db)` para reservar el acceso para el grupo de lectores. Libera `mutex` y lee. Al terminar, vuelve a tomar `mutex` y decrementa `rc`. Si es el último, hace `signal(&db)`. Finalmente libera `mutex`.
+
+**Escritor.** Hace `wait(&db)` antes de escribir y `signal(&db)` al terminar.
+
+Si siguen llegando lectores y siempre queda alguno activo, el último lector nunca libera `db` y un escritor puede esperar indefinidamente. Este caso de **inanición de escritores** se puede evitar haciendo que los lectores nuevos esperen cuando ya hay un escritor en cola.
+
+---
+
+## 4. Mutex y granularidad de las secciones críticas
+
+Al proteger estado compartido con un lock, importa qué pasa si el mismo proceso vuelve a adquirirlo y qué operaciones deben quedar protegidas juntas.
+
+### 4.1 Mutex reentrante
+
+Un lock no reentrante, como el TASLock, puede dejar a un proceso en espera de sí mismo. Esto ocurre si el proceso vuelve a llamar a `lock()` antes de liberar el lock que ya adquirió.
+
+```c
+void f(bool repetir) {
     mtx.lock();
-    f();           // Deadlock: intenta lockear algo ya lockeado por sí mismo.
+    if (repetir) {
+        f(false);  // Al llamar a f(true), el segundo lock() queda esperando.
+    }
     mtx.unlock();
 }
 ```
 
-El proceso queda bloqueado sobre sí mismo. Para evitar esto existe el **mutex reentrante** (o recursivo), que permite que un proceso adquiera el mismo lock múltiples veces:
+Un **mutex reentrante** o **recursivo** permite que el mismo proceso lo adquiera varias veces. El mutex registra quién lo tiene y cuántas veces lo adquirió. Cada adquisición requiere su correspondiente `unlock()`. El lock queda libre cuando el contador llega a cero.
 
 ```c
 int calls;
@@ -461,7 +392,7 @@ void create() { owner.set(-1); calls = 0; }
 
 void lock() {
     if (owner.get() != self) {
-        while(owner.compareAndSwap(-1, self) != self) {}
+        while (owner.compareAndSwap(-1, self) != -1) {}
     }
     calls++;
 }
@@ -471,17 +402,15 @@ void unlock() {
 }
 ```
 
----
+### 4.2 Granularidad de las secciones críticas
 
-## 11. Granularidad de secciones críticas
-
-Una decisión importante de diseño es qué tan grande debe ser la sección crítica. Hay un trade-off directo entre seguridad y concurrencia:
+La **granularidad** indica cuánto trabajo se agrupa en cada sección crítica. En el ejemplo de las donaciones, podemos proteger toda la función o proteger cada actualización por separado.
 
 ```c
-// Opción A: toda la función es sección crítica → menor concurrencia
+// Opción A: ambas actualizaciones en la misma sección crítica
 criticalsection int donar(int donacion) { ... }
 
-// Opción B: secciones críticas acotadas → mayor concurrencia
+// Opción B: una sección crítica por actualización
 int donar(int donacion) {
     int tmp;
     criticalsection { fondo += donacion; }
@@ -490,62 +419,23 @@ int donar(int donacion) {
 }
 ```
 
-> La regla general es mantener las secciones críticas lo más pequeñas posible, protegiendo solo el acceso al estado compartido.
+Con secciones separadas, otro proceso puede entrar entre la actualización de `fondo` y la de `ticket`. Si el programa necesita que ambas actualizaciones se observen juntas, deben quedar en la misma sección crítica. Conviene mantener el lock adquirido solo durante las operaciones que deban protegerse juntas.
 
 ---
 
-## 12. Deadlock
+## 5. Monitores y variables de condición
 
-### 12.1 Condiciones de Coffman
+### 5.1 Monitor
 
-Coffman et al. (1971) postularon que para que exista un deadlock deben cumplirse **simultáneamente** estas 4 condiciones:
+Aunque semaforos y mutexes resuelven la sincronizacion, programar con ellos es muy propenso a errores. Por ejemplo si en el problema de productor-consumidor se invierten por accidente el orden de los dos `wait` en el productor, y el buffer esta lleno, el productor se bloquea reteniendo el `mutex` en `0`.
 
-| Condición | Descripción |
-|-----------|-------------|
-| **Exclusión mutua** | Un recurso no puede estar asignado a más de un proceso a la vez. |
-| **Hold and wait** | Los procesos que ya tienen algún recurso pueden solicitar otro sin liberar el primero. |
-| **No preemption** | No hay mecanismo para quitarle compulsivamente los recursos a un proceso. |
-| **Espera circular** | Existe un ciclo de $N \geq 2$ procesos tal que $P_i$ espera un recurso que tiene $P_{i+1}$. |
+Aqui para facilitar la escritura de programas concurrentes correctos se propuso una primitiva de sinconirzacion de mas alto nivel llamada **monitor** el cual nos permite:
 
-> Si se puede eliminar **cualquiera** de estas condiciones, se previene el deadlock.
+* **Encapsulamiento:** Es una coleccion de procedimientos, variables y estrcutruas de datos agrupados en un modulo. Los procesos pueden invocar los procedimientos del monitor, pero no puede acceder directamente a sus estructruas internas desde fuera.
 
-### 12.2 Modelo de grafos bipartitos
+* **Exclusion mutua garantizada por el compilador:** Solo un proceso a la vez puede estar activo dentro de un monitor. Al ser un constructo del propio lenguaje es el compilador quien inserta automaticamente el mecanismo de exclusion mutua.
 
-Se puede usar un **grafo bipartito** para detectar deadlocks en tiempo de ejecución:
-
-- **Nodos:** procesos $P$ y recursos $R$.
-- **Arcos:**
-  - De $P$ a $R$ si $P$ *solicita* $R$.
-  - De $R$ a $P$ si $P$ *adquirió* $R$.
-
-> **Deadlock = ciclo en el grafo.**
-
----
-
-## 13. Problemas de sincronización: ¿qué hacer?
-
-Los principales problemas que pueden surgir en sistemas concurrentes son:
-
-- **Race condition:** resultado no determinista por accesos concurrentes sin sincronización.
-- **Deadlock:** dos o más procesos se bloquean mutuamente esperando recursos que el otro tiene.
-- **Starvation:** un proceso nunca obtiene el recurso que necesita porque otros siempre tienen prioridad.
-
-Existen dos grandes estrategias para lidiar con ellos:
-
-**Prevención:**
-- Patrones de diseño y reglas de programación.
-- Uso correcto de prioridades.
-- Protocolos como *Priority Inheritance* (herencia de prioridades).
-
-**Detección:**
-- Análisis estático o dinámico de programas.
-- En tiempo de ejecución: de forma preventiva (antes que ocurra) o mediante recuperación (*deadlock recovery*).
-
----
-
-## 14. Monitores y Variables de condición
-
-Aunque los semáforos proporcionan un mecanismo conveniente y efectivo para la sincronización de procesos, su uso incorrecto puede dar lugar a errores de temporización. Aquí nacen los **monitores**, que son un **tipo abstracto de dato (ADT)** el cual incluye un conjunto de operaciones definidas por el programador, las cuales se ejecutan con exclusión mutua dentro del monitor. El tipo monitor también declara las variables cuyos valores definen el estado de un objeto.
+Con estas propiedades basta colocar todas las secciones criticas dentro de procedimientos del monitor.
 
 Pseudodeclaración de un monitor:
 
@@ -564,41 +454,94 @@ monitor monitor_name
 }
 ```
 
-La representación de un tipo monitor no puede ser utilizada directamente por los distintos procesos. Por lo tanto, una función definida dentro de un monitor solo puede acceder a aquellas variables declaradas localmente dentro del monitor y a sus parámetros formales. De manera similar, solo las funciones locales pueden acceder a las variables locales de un monitor.
-
-La construcción del monitor garantiza que **solo un proceso a la vez esté activo dentro del monitor**. En consecuencia, el programador no necesita codificar esta restricción de sincronización de forma explícita.
+Los procesos acceden al estado compartido a través de las operaciones del monitor. Al invocar una operación, el proceso debe esperar si otro ya está ejecutando dentro del monitor.
 
 <p align="center">
   <img src="https://github.com/user-attachments/assets/1c0f7ea4-1b73-4981-98d7-5825252a4c4d" alt="Esquema de monitor">
 </p>
 
-### 14.1 Variables de condición
+Sin embargo como todo tienen limitaciones y son las siguientes: 
 
-Sin embargo, la construcción de monitor que tenemos hasta ahora no es suficiente para modelar todos los esquemas de sincronización. Para este propósito, necesitamos definir mecanismos adicionales proporcionados por la construcción `condition`. Un programador que necesite escribir un esquema de sincronización a medida puede definir una o más variables de condición:
+* **Dependencia del lenguaje:** Como requieren soporte del compilador, lenguajes como C o C++ no los tiene de forma nativa.
+
+* **Requieren memoria compartida:** Tanto los monitores como los semaforos estan diseniados para sistemas con memoria compartida. No sirven para sistemas distribuidos donde las maquinas tiene memoria privada y se comunican por red.
+
+### 5.2 Variables de condición dentro de un Monitor
+
+Como la exclusion mutua por si sola no alcanza, los monitores incorporan **variables de condicion**.
+
+Una **variable de condición** permite que un proceso espere dentro de un monitor a que se cumpla una condición sobre el estado compartido. Por ejemplo, un proceso puede esperar a que un recurso quede libre. La condición se comprueba en el código del monitor y la variable de condición mantiene la espera.
 
 ```plaintext
 condition x, y;
 ```
 
-Las únicas operaciones que se pueden invocar sobre una variable de condición son `wait()` y `signal()`:
+- **`x.wait()`** suspende al proceso y le cede el monitor a otro. Para continuar, el proceso debe volver a tener acceso exclusivo al monitor.
+- **`x.signal()`** avisa a uno de los procesos que espera en `x`. Si nadie está esperando, el aviso se pierde. En un semáforo, un permiso puede quedar disponible para un `wait()` posterior.
 
-- `x.wait()`: el proceso que la invoca se suspende hasta que otro proceso invoque `x.signal()`.
-- `x.signal()`: reanuda **exactamente un** proceso que haya sido suspendido con `x.wait()`. Si no hay ningún proceso suspendido, la operación **no tiene efecto** y el estado de `x` queda igual que si nunca se hubiese ejecutado.
+### 5.3 Qué ocurre después de `signal()`
 
-> Esta es la diferencia clave con los semáforos: un `signal()` de semáforo **siempre** afecta el estado del semáforo. Un `signal()` de variable de condición se pierde si nadie está esperando.
+Si $P$ ejecuta `x.signal()` y $Q$ estaba esperando en `x`, la semántica del monitor determina quién sigue ejecutando:
 
-### 14.2 ¿Qué pasa cuando se hace `signal()`?
+- **Signal and wait.** $Q$ toma el monitor de inmediato. $P$ espera hasta que $Q$ salga o vuelva a suspenderse.
+- **Signal and continue.** $P$ conserva el monitor. Cuando $Q$ pueda entrar, debe volver a comprobar la condición porque el estado pudo cambiar. Por eso la comprobación se hace con un `while`.
+- **Signal and exit.** $P$ sale del monitor al señalizar y $Q$ puede continuar de inmediato.
 
-Cuando un proceso P invoca `x.signal()` y existe un proceso Q suspendido en la condición `x`, ambos no pueden estar activos simultáneamente dentro del monitor. Existen dos opciones:
+### 5.4 Orden de reanudación dentro de un monitor
 
-- **Signal and wait:** P espera hasta que Q salga del monitor o espere en otra condición.
-- **Signal and continue:** Q espera hasta que P salga del monitor o espere en otra condición.
+Si varios procesos están suspendidos en una condición `x` y se ejecuta `x.signal()`, ¿cuál se reanuda primero? Una solución simple es usar **FCFS** (el que lleva más tiempo esperando se reanuda primero). Sin embargo, en muchos casos esto no es suficiente.
 
-Hay argumentos razonables a favor de ambas opciones. Por un lado, como P ya estaba ejecutando en el monitor, *signal and continue* parece más razonable. Por otro lado, si P continúa, la condición lógica por la que Q estaba esperando puede haber cambiado cuando Q sea reanudado. También existe un compromiso entre ambas: cuando P ejecuta `signal()`, abandona el monitor inmediatamente, por lo que Q es reanudado de inmediato.
+Para estos casos existe la construcción **conditional-wait**:
 
-Muchos lenguajes de programación incorporan monitores, incluyendo **Java** y **C#**.
+```c
+x.wait(c);
+```
 
-### 14.3 Implementación de monitores con semáforos
+Donde `c` es un número entero llamado **número de prioridad**, evaluado al momento de ejecutar `wait()`. Cuando se ejecuta `x.signal()`, se reanuda el proceso con el **menor número de prioridad**.
+
+Un ejemplo de uso es el monitor `ResourceAllocator`, que controla la asignación de un único recurso entre procesos competidores, dando prioridad al proceso que planea usarlo por menos tiempo. El ejemplo usa *signal and wait*, de modo que el proceso señalado recibe el monitor de inmediato:
+
+```c
+monitor ResourceAllocator
+{
+    boolean busy;
+    condition x;
+
+    void acquire(int time) {
+        if (busy)
+            x.wait(time);
+        busy = true;
+    }
+
+    void release() {
+        busy = false;
+        x.signal();
+    }
+
+    initialization_code() {
+        busy = false;
+    }
+}
+```
+
+Los procesos deben usarlo así:
+
+```c
+R.acquire(t);
+    /* acceso al recurso */
+R.release();
+```
+
+### 5.5 Uso del recurso fuera del monitor
+
+El monitor protege el cambio de estado de `busy`. El uso del recurso ocurre entre `acquire()` y `release()`, fuera del monitor. Por eso cada proceso debe respetar ese protocolo. Algunos errores posibles son:
+
+- Un proceso podría acceder al recurso sin haber llamado a `acquire()`.
+- Un proceso podría no llamar nunca a `release()` después de adquirir el recurso.
+- Un proceso podría intentar liberar un recurso que nunca solicitó.
+- Un proceso podría llamar a `acquire()` dos veces sin liberar el recurso.
+
+### 5.6 Implementación de monitores con semáforos
 
 Los monitores pueden implementarse usando semáforos por debajo. Para cada monitor se usa un semáforo binario `mutex` (inicializado en 1) para garantizar la exclusión mutua. Usamos el esquema *signal and wait*, por lo que se introduce un semáforo binario adicional `next` (inicializado en 0) para que los procesos que hacen `signal()` puedan suspenderse, y un entero `next_count` para contar cuántos procesos están suspendidos en `next`.
 
@@ -632,65 +575,54 @@ if (x_count > 0) {
 }
 ```
 
-### 14.4 Orden de reanudación dentro de un monitor
+---
 
-Si varios procesos están suspendidos en una condición `x` y se ejecuta `x.signal()`, ¿cuál se reanuda primero? Una solución simple es usar **FCFS** (el que lleva más tiempo esperando se reanuda primero). Sin embargo, en muchos casos esto no es suficiente.
+## 6. Deadlock, inanición y estrategias de resolución
 
-Para estos casos existe la construcción **conditional-wait**:
+### 6.1 Deadlock
 
-```c
-x.wait(c);
-```
+**Condiciones de Coffman.** Coffman et al. (1971) postularon que para que exista un deadlock deben cumplirse **simultáneamente** estas 4 condiciones:
 
-Donde `c` es un número entero llamado **número de prioridad**, evaluado al momento de ejecutar `wait()`. Cuando se ejecuta `x.signal()`, se reanuda el proceso con el **menor número de prioridad**.
+| Condición | Descripción |
+|-----------|-------------|
+| **Exclusión mutua** | Un recurso no puede estar asignado a más de un proceso a la vez. |
+| **Hold and wait** | Los procesos que ya tienen algún recurso pueden solicitar otro sin liberar el primero. |
+| **No preemption** | No hay mecanismo para quitarle compulsivamente los recursos a un proceso. |
+| **Espera circular** | Existe un ciclo de $N \geq 2$ procesos tal que $P_i$ espera un recurso que tiene $P_{i+1}$. |
 
-Un ejemplo de uso es el monitor `ResourceAllocator`, que controla la asignación de un único recurso entre procesos competidores, dando prioridad al proceso que planea usarlo por menos tiempo:
+> Si se puede eliminar **cualquiera** de estas condiciones, se previene el deadlock.
 
-```c
-monitor ResourceAllocator
-{
-    boolean busy;
-    condition x;
+**Grafo de asignación de recursos.** Se puede usar un **grafo bipartito** para detectar deadlocks en tiempo de ejecución:
 
-    void acquire(int time) {
-        if (busy)
-            x.wait(time);
-        busy = true;
-    }
+- **Nodos:** procesos $P$ y recursos $R$.
+- **Arcos:**
+  - De $P$ a $R$ si $P$ *solicita* $R$.
+  - De $R$ a $P$ si $P$ *adquirió* $R$.
 
-    void release() {
-        busy = false;
-        x.signal();
-    }
+> **Deadlock = ciclo en el grafo.**
 
-    initialization_code() {
-        busy = false;
-    }
-}
-```
+### 6.2 Prevención y detección
 
-Los procesos deben usarlo así:
+Los principales problemas que pueden surgir en sistemas concurrentes son:
 
-```c
-R.acquire(t);
-    /* acceso al recurso */
-R.release();
-```
+- **Race condition:** resultado no determinista por accesos concurrentes sin sincronización.
+- **Deadlock:** dos o más procesos se bloquean mutuamente esperando recursos que el otro tiene.
+- **Starvation:** un proceso nunca obtiene el recurso que necesita porque otros siempre tienen prioridad.
 
-### 14.5 Limitaciones
+Existen dos grandes estrategias para lidiar con ellos:
 
-Aunque los monitores simplifican la sincronización, no pueden garantizar por sí solos que los procesos los usen correctamente. Pueden ocurrir los siguientes problemas:
+**Prevención:**
+- Patrones de diseño y reglas de programación.
+- Uso correcto de prioridades.
+- Protocolos como *Priority Inheritance* (herencia de prioridades).
 
-- Un proceso podría acceder al recurso sin haber llamado a `acquire()`.
-- Un proceso podría no llamar nunca a `release()` después de adquirir el recurso.
-- Un proceso podría intentar liberar un recurso que nunca solicitó.
-- Un proceso podría llamar a `acquire()` dos veces sin liberar el recurso.
-
-> Estas dificultades son similares a las que nos llevaron a desarrollar los monitores en primer lugar, solo que ahora el problema está en el uso correcto de operaciones de alto nivel definidas por el programador, con las cuales el compilador ya no puede ayudarnos.
+**Detección:**
+- Análisis estático o dinámico de programas.
+- En tiempo de ejecución: de forma preventiva (antes que ocurra) o mediante recuperación (*deadlock recovery*).
 
 ---
 
-## Resumen de conceptos
+## Resumen
 
 | Concepto | Descripción |
 |----------|-------------|
@@ -699,12 +631,17 @@ Aunque los monitores simplifican la sincronización, no pueden garantizar por s�
 | **Exclusión mutua** | Garantía de que solo un proceso está en la sección crítica. |
 | **TestAndSet (TAS)** | Instrucción atómica de HW: pone `1` y devuelve el valor anterior. |
 | **Busy waiting** | Espera activa consumiendo CPU en un loop vacío. |
-| **Spin lock / TASLock** | Mutex basado en TAS con busy waiting. |
+| **Spin lock** | Lock que usa espera activa mientras está ocupado. |
+| **TASLock** | Spin lock implementado con TestAndSet. |
 | **TTASLock** | Mejora del TASLock usando local spinning para reducir overhead. |
 | **Wait-free** | Solución donde ningún proceso queda bloqueado esperando a otro. |
 | **Semáforo** | Variable entera manipulada solo con `wait()` y `signal()`. |
-| **Mutex** | Semáforo binario para exclusión mutua. |
+| **Mutex** | Lock para exclusión mutua. Puede implementarse con un semáforo binario inicializado en `1`. |
 | **Deadlock** | Dos o más procesos bloqueados mutuamente de forma indefinida. |
 | **Starvation** | Un proceso nunca ejecuta por falta de recursos. |
 | **Condiciones de Coffman** | Las 4 condiciones necesarias para que exista un deadlock. |
 | **Mutex reentrante** | Lock que permite ser adquirido múltiples veces por el mismo proceso. |
+| **Solución de Peterson** | Algoritmo de exclusión mutua para dos procesos que usa indicadores de intención y una variable de turno. |
+| **Pérdida de una notificación** | Una señal llega antes de que el proceso que la necesita se bloquee y se pierde. |
+| **Monitor** | Abstracción que agrupa estado y operaciones que se ejecutan con exclusión mutua. |
+| **Variable de condición** | Permite suspender un proceso dentro de un monitor y reanudarlo con una señal. |
