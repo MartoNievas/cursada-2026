@@ -61,9 +61,16 @@ Los dos modelos que se estudian en esta teórica son la **memoria compartida** y
 
 La memoria compartida permite que dos o más procesos accedan a la **misma región de memoria** directamente. Cada proceso mapea esa región en su propio espacio de direcciones. Una vez mapeada, los procesos intercambian datos leyendo y escribiendo allí.
 
-Como su nombre indica este mecanismo requiere que los procesos que se comunican establezcan una region de memoria compartida la cual reside en el espacio de memoria de cual crea esta region. Si otros procesos quieren utilizar esta region deben adjuntarlo (attach) a su espacio de direcciones.
+Los procesos necesitan permisos para mapear el mismo objeto de memoria compartida. También deben acordar el formato de los datos y sincronizar los accesos que puedan entrar en conflicto.
 
-La forma de los datos esta determinado por lo procesos, ademas recordemos que el sistema operativo prohibe por defecto que dos procesos compartan memoria, con este mecanismo debemos eliminar esa restriccion, esto conlleva que los procesos tienen la responsabilidad sobre los datos y asegurarse que no se escribe de manera simultanea.
+#### ¿Compartir un marco físico alcanza para comunicarse?
+
+Supongamos que antes de `fork()` un contador vale 7. El hijo lo incrementa y termina. El padre espera su finalización con `wait()` y lee el contador.
+
+* **Variable privada con CoW.** El padre lee **7**. Al escribir, el hijo obtiene su propia copia de la página.
+* **Contador en un mapeo MAP_SHARED heredado.** El padre lee **8**. Ambos acceden al mismo objeto y la escritura es visible para el padre.
+
+Si ambos incrementan el contador al mismo tiempo, hace falta sincronizar la actualización. Compartir memoria por sí solo no garantiza que el incremento sea atómico.
 
 ### 2.1 Productor–consumidor
 

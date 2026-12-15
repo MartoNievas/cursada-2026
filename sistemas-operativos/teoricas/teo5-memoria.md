@@ -308,13 +308,13 @@ Es una situación no deseable, ya que el sistema se la pasa haciendo mantenimien
 
 El **Copy-on-Write** (CoW) es una técnica de optimización que se utiliza principalmente durante la llamada al sistema `fork()`.
 
-Cuando un proceso padre crea un proceso hijo, en lugar de duplicar toda la memoria física (que sería lentísimo y llenaría la RAM), el SO hace que ambos procesos compartan las mismas páginas físicas.
+Al crear un hijo con `fork()`, el SO puede diferir la copia de las páginas privadas y compartir inicialmente sus marcos físicos.
 
 **¿Cómo funciona?**
 
 1. **Mapeo compartido:** Inicialmente, las tablas de páginas del padre y del hijo apuntan a los mismos frames en memoria física.
 
-2. **Solo lectura:** El SO marca todas esas páginas compartidas como de solo lectura (*read-only*) en la MMU.
+2. **Solo lectura:** El SO quita temporalmente el permiso de escritura de las páginas privadas escribibles que se comparten mediante CoW. Los mapeos `MAP_SHARED` siguen otras reglas.
 
 3. **La excepción:** Si cualquiera de los dos procesos intenta escribir en una de esas páginas, el hardware detecta la violación de escritura y dispara un **page fault**.
 
@@ -322,6 +322,24 @@ Cuando un proceso padre crea un proceso hijo, en lugar de duplicar toda la memor
    - Crea una copia física del frame.
    - Actualiza la tabla de páginas del proceso que intentó escribir para que apunte a la nueva copia.
    - Marca la página como lectura/escritura.
+
+#### Ejercicio de final con tres generaciones de procesos
+
+El proceso 100 crea a 101 y 103. A su vez, 101 crea a 102. Suponemos que las letras identifican **marcos físicos** y que cada columna de la terna corresponde a la misma página virtual en todos los procesos. Las páginas son privadas y escribibles.
+
+| Evento | 100 | 101 | 102 | 103 |
+|---|---|---|---|---|
+| Estado inicial | ABC | — | — | — |
+| 100 crea a 101 y a 103 | ABC | ABC | — | ABC |
+| 101 crea a 102 | ABC | ABC | ABC | ABC |
+| 101 escribe en la segunda y tercera página | ABC | ADE | ABC | ABC |
+| 102 escribe en la primera página | ABC | ADE | FBC | ABC |
+
+**¿Cómo puede 102 compartir B y C con su abuelo si su padre ya no las tiene?** Cuando nació 102, su padre todavía apuntaba a B y C. Las escrituras posteriores de 101 cambiaron únicamente sus propias entradas de la tabla de páginas. Así aparecieron D y E. La escritura de 102 generó F.
+
+**Comprobación.** Hay 12 mapeos y 6 marcos físicos distintos. A está en 100, 101 y 103. B y C están en 100, 102 y 103. D, E y F tienen un único usuario cada uno.
+
+Esta es una historia posible. Podríamos cambiar el orden de las escrituras de 101 y 102 después del último `fork()` y obtener el mismo estado final.
 
 ### 4.4 Control de carga
 
@@ -474,7 +492,7 @@ Para poder operar de esta maneara tenemos las funciones:
 | **LRU** | Desaloja la página menos usada recientemente. El mejor en la práctica, costoso en hardware. |
 | **Swapping** | El SO mueve procesos completos entre la RAM y el almacenamiento para liberar memoria y volver a cargarlos cuando deban ejecutarse. |
 | **Thrashing** | El SO pasa más tiempo swappeando páginas que haciendo trabajo útil. |
-| **Copy-on-Write** | Padre e hijo comparten páginas de solo lectura tras `fork()`; se copian recién al escribir. |
+| **Copy-on-Write** | Tras `fork()`, padre e hijo pueden compartir marcos de páginas privadas. Si uno escribe mientras el marco sigue compartido, recibe una copia. |
 | **Reemplazo local y global** | El reemplazo local elige una página del proceso que causó el fallo. El global también puede elegir páginas de otros procesos. |
 | **Carga por adelantado** | El SO carga páginas que prevé usar pronto para evitar fallos de página. |
 | **Limpieza de páginas** | El SO escribe páginas modificadas al almacenamiento en segundo plano para facilitar su reemplazo. |

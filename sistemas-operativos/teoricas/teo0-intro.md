@@ -88,9 +88,13 @@ Para proteger la integridad del sistema, la CPU distingue —a nivel de hardware
 - **Modo kernel (o modo privilegiado):** el código puede ejecutar cualquier instrucción, incluyendo el acceso directo al hardware. Es el modo en que corre el kernel del SO.
 - **Modo usuario:** el código tiene acceso restringido; no puede ejecutar instrucciones privilegiadas ni acceder directamente al hardware. Es el modo en que corren los programas de usuario, incluida la shell.
 
-Cuando un proceso en modo usuario necesita un servicio del kernel (leer un archivo, crear un proceso, etc.), debe pedirlo mediante una **system call**, lo cual provoca un cambio controlado a modo kernel. Este mecanismo evita que un programa de usuario pueda dañar el sistema o interferir con otros procesos.
+Cuando un proceso en modo usuario necesita un servicio del kernel (leer un archivo, crear un proceso, etc.), debe pedirlo mediante una **system call**, lo cual provoca un cambio controlado a modo kernel. El kernel verifica los permisos antes de realizar la operación solicitada.
 
-> Este tema se profundiza en `teo1-procesos.md`, sección de System Calls.
+### 3.1 ¿Un proceso de root corre en modo kernel?
+
+Un programa de `root` ejecuta su código en **modo usuario**. La identidad y los permisos determinan qué operaciones le autoriza el SO. El modo de la CPU determina qué instrucciones puede ejecutar en ese instante.
+
+Por ejemplo, cuando un proceso pide abrir un archivo, la CPU entra en modo kernel para atender la llamada y vuelve a modo usuario al retornar. Puede seguir ejecutándose el mismo proceso. **Cambiar de modo no implica cambiar de proceso.**
 
 ---
 

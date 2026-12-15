@@ -603,6 +603,21 @@ vgdisplay
 lvdisplay
 ```
 
+### 15.1 Cómo organizar los discos de un volumen redundante
+
+Un volumen lógico puede ocupar varios discos. Para saber qué pasa ante una falla hay que identificar **en qué discos físicos están los datos y la redundancia**. Dos particiones del mismo disco se pierden juntas si falla ese disco.
+
+Con cuatro discos físicos de 1 TB, podemos construir cualquiera de estos arreglos y presentar el resultado como un único dispositivo a LVM.
+
+| Configuración | Distribución | Capacidad útil antes de formatear |
+|---|---|---|
+| RAID 0+1 | Crear un RAID 0 con D1 y D2, otro con D3 y D4 y espejar ambos con RAID 1. Mínimo 4 discos. | 2 TB |
+| RAID 5 | Crear un arreglo con paridad distribuida que rota entre los discos. Mínimo 3 discos. | 3 TB |
+
+**Si falla D1**, en RAID 0+1 se pierde el primer grupo y queda operativo el grupo D3–D4. Una segunda falla en D2 deja intacto el espejo, mientras que una falla en D3 lo rompe. En RAID 5 se reconstruye el bloque faltante de cada franja con XOR. Si falla cualquier segundo disco antes de reconstruir el arreglo, la paridad ya no alcanza.
+
+Para dibujar los bloques y comparar RAID 0+1 con RAID 10, ver la [sección 5.2 de E/S](./teo6-drivers-entrada-salida.md#52-redundancia-de-almacenamiento-raid).
+
 ---
 
 ## Resumen

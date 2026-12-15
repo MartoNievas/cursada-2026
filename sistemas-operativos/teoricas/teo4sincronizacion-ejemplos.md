@@ -382,6 +382,30 @@ void proc Cliente() {
 
 El semáforo `un_cliente` sincroniza la llegada de un cliente con el peluquero dormido. El semáforo `siguiente` sincroniza el momento en el que el peluquero está listo para atender con el momento en el que el cliente pasa a la silla. El contador atómico `clientes` controla la capacidad de la sala de espera.
 
+## 16. Ejercicio de final sobre un contador compartido
+
+Dos hilos ejecutan `contador++` una vez cada uno. El contador empieza en 7. Suponemos que el incremento se descompone en lectura, suma y escritura.
+
+| Paso | Hilo A | Hilo B | Contador compartido |
+|---|---|---|---|
+| 1 | Lee 7 | | 7 |
+| 2 | | Lee 7 | 7 |
+| 3 | Calcula 8 y escribe 8 | | 8 |
+| 4 | | Calcula 8 y escribe 8 | 8 |
+
+Se perdió un incremento. Incluso si se protege solo la escritura, ambos hilos pueden haber leído 7 antes de tomar el semáforo.
+
+```text
+mutex = Semaphore(1)       # Se inicializa una vez y se comparte.
+
+# Cada hilo ejecuta
+mutex.wait()
+contador = contador + 1
+mutex.signal()
+```
+
+El primer hilo escribe 8 antes de liberar el semáforo. El segundo lee 8 y escribe **9**, cualquiera sea el orden de entrada. Si el semáforo empezara en 0, ambos quedarían esperando porque ninguno podría alcanzar el primer `signal()`.
+
 ---
 
 ## Resumen

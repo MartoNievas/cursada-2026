@@ -435,6 +435,20 @@ El esquema tradicional de permisos en UNIX consta de 3 grupos de 3 bits (`rwx` p
 - **Contenedores (Namespaces y cgroups):** En Linux, los *namespaces* aíslan las vistas de procesos (PID), red, montajes, usuarios e IPC; los *cgroups* limitan y auditan el consumo de recursos (CPU, memoria, E/S). Todos los contenedores comparten el mismo kernel del host; una falla en el kernel puede comprometer al anfitrión.
 - **Máquinas virtuales:** Cada máquina ejecuta su propio kernel independiente sobre un hipervisor; proveen una frontera de aislamiento más fuerte a nivel de hardware y virtualización.
 
+### 6.4 ¿Qué puede hacer alguien que controla un proceso?
+
+Si un atacante toma el control de un proceso, evaluá qué puede hacer con su identidad, permisos, archivos abiertos y servicios autorizados. El principio de menor privilegio limita el daño que puede causar con esos accesos.
+
+**Ejemplo de firma digital.** Un proceso puede pedirle a un servicio que firme documentos con una clave privada. Conviene analizar tres permisos por separado.
+
+| Operación | Condición necesaria |
+|---|---|
+| Usar la clave para firmar | El servicio autoriza la solicitud y se cumplen los requisitos de autenticación. |
+| Extraer la clave | El mecanismo permite exportar el material privado y el solicitante está autorizado. |
+| Reemplazar la clave | El solicitante tiene permisos de gestión para cambiar la clave o su asociación con el servicio. |
+
+Una firma válida permite verificar que se usó la clave correspondiente. Si el proceso autorizado estaba comprometido, la firma por sí sola no demuestra que el titular haya querido aprobar ese documento.
+
 ---
 
 ## 7. Vulnerabilidades del software

@@ -41,6 +41,19 @@ Un proceso **CPU-bound** suele tener ráfagas largas y pedir E/S con poca frecue
 
 Por ejemplo, si un proceso que lee bloques de un archivo vuelve a **listo** y recibe CPU pronto, puede procesar el bloque y pedir el siguiente. Mientras espera esa lectura, otro proceso puede usar la CPU. La mezcla de cargas influye en qué política aprovecha mejor la CPU y los dispositivos de E/S.
 
+#### Diagnóstico de rendimiento
+
+Una máquina muestra las cinco CPU al 100 %. ¿Alcanza ese dato para comprar otra CPU? Conviene mirar **en qué se consume el tiempo** y medir el trabajo completado por segundo.
+
+| Observación sostenida | Hipótesis y decisión |
+|---|---|
+| Hay hilos listos y los cinco ejecutan cálculos independientes. | Otro procesador puede aumentar la cantidad de trabajos terminados por segundo. |
+| Cuatro hilos giran esperando el mismo lock. | Revisar la contención y cuánto dura la sección crítica. Otro hilo esperando aporta poco. |
+| El kernel dedica gran parte del tiempo a copiar datos de dispositivos. | Evaluar DMA para liberar CPU durante las transferencias. |
+| Hay CPU ociosas y muchas solicitudes pendientes en disco. | Medir la latencia y la cola del dispositivo antes de agregar CPU. |
+
+Para comprobar la mejora, compará el rendimiento con la misma carga. Si interesa la experiencia de un usuario, medí también el tiempo de respuesta de su solicitud.
+
 ### 1.4 Cuándo hacer scheduling
 
 Un aspecto clave relacionado con el *scheduling* es cuándo tomar decisiones. Hay varias situaciones en las que se requiere tomar este tipo de decisiones.

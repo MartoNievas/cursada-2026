@@ -65,7 +65,7 @@ Todas estas formas de crear procesos tienen en comun que debe haber un procesos 
 - **El PID del hijo** en el proceso padre
 - **-1** en caso de error
 
-Cuando dice exactamente iguales, se quiere decir que tiene la misma imagen de memoria, no el mismo espacio de direcciones y los mismos archivos abiertos. En un caso alternativo el hijo puede compartir toda la memoria con el padre mediante **copy-on-write**, a la hora de que alguno quiera escribir ese bloque se copia para que la escritura se realiza en memoria privada del procesos, por eso solo se comparte memoria no escribible.
+Después de `fork()`, padre e hijo tienen espacios de direcciones separados. El hijo hereda descriptores que apuntan a las mismas descripciones de archivos abiertos. Para las páginas privadas, el SO puede usar **Copy-on-Write** y compartir los marcos físicos hasta que alguno escriba. Los mapeos explícitamente compartidos conservan su carácter compartido.
 
 `exec()` reemplaza el código binario del proceso actual por otro programa, sin crear un nuevo proceso.
 
@@ -219,6 +219,18 @@ $$
 El número $n$ de procesos en memoria se llama **grado de multiprogramación**. Con $p = 0{,}8$, pasar de 3 a 7 procesos en memoria eleva la utilización estimada del **49 % al 79 %**. Pasar de 7 a 11 la eleva al **91 %**. Cada proceso adicional aporta una mejora menor.
 
 El modelo es aproximado. Si varios procesos están listos al mismo tiempo, compiten por la CPU y solo uno puede ejecutarse.
+
+#### ¿Cuándo conviene pasar de cinco procesadores a seis?
+
+Observá durante un intervalo representativo cuántos hilos están ejecutándose, cuántos esperan CPU (**Ready**) y cuántos esperan un evento (**Blocked**). Suponemos que cada procesador ejecuta un hilo a la vez.
+
+| En ejecución | Ready | Blocked | ¿Qué haría el sexto procesador? |
+|---|---|---|---|
+| 5 | 3 | 0 | Podría ejecutar uno de los tres hilos que esperan. |
+| 5 | 0 | 3 | Quedaría ocioso hasta que aparezca trabajo listo. |
+| 2 | 0 | 6 | Ya hay tres procesadores libres. Conviene investigar qué bloquea a los hilos. |
+
+La mejora es probable si los cinco están ocupados de forma sostenida y queda trabajo independiente listo para ejecutar. La fórmula anterior estima la utilización de **una sola CPU**.
 
 ### 4.2 El Scheduler (Solo mencion)
 

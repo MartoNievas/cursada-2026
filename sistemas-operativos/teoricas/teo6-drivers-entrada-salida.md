@@ -129,6 +129,15 @@ El **DMA** (*Direct Memory Access*) permite que el hardware transfiera bloques d
 - **Modo ráfaga (*burst mode*).** El DMA transfiere varias palabras cada vez que obtiene el bus. Aprovecha mejor el bus, aunque la CPU y otros dispositivos pueden esperar más para acceder a él.
 - **Direcciones de DMA.** El SO prepara el búfer y le da al dispositivo una dirección que pueda usar. Según el sistema, puede ser una dirección física o una dirección de E/S que una **IOMMU** traduce a una dirección física. El SO debe mantener disponibles los marcos del búfer durante la transferencia (véase [*pinning* en la teórica de memoria](teo5-memoria.md#53-páginas-especiales-y-no-swappeables)).
 
+#### ¿Qué medir antes de agregar DMA?
+
+Separá el tiempo que tarda el dispositivo en preparar los datos del tiempo de CPU dedicado a moverlos. Para eso, observá el volumen transferido, el tamaño de los bloques y cuánto tiempo pasa la CPU ejecutando las rutinas de copia del driver.
+
+* **Transferencias grandes y frecuentes.** Si la CPU mueve datos palabra por palabra, DMA puede liberar ciclos para otros hilos. El ahorro debe compensar el costo de configurar y completar la transferencia.
+* **Dispositivo lento y poca copia.** Si casi toda la espera corresponde al dispositivo, DMA puede ahorrar CPU aunque la solicitud tarde prácticamente lo mismo.
+
+**Ejemplo.** Si una lectura tarda 10 ms y la CPU solo dedica 0,2 ms a copiar, delegar la copia puede liberar como máximo esos 0,2 ms de CPU por lectura, antes de descontar la gestión del DMA. Una interrupción avisa que ocurrió un evento. El DMA se encarga de mover los datos.
+
 ---
 
 ## 4. Implementación de drivers

@@ -421,6 +421,19 @@ int donar(int donacion) {
 
 Con secciones separadas, otro proceso puede entrar entre la actualización de `fondo` y la de `ticket`. Si el programa necesita que ambas actualizaciones se observen juntas, deben quedar en la misma sección crítica. Conviene mantener el lock adquirido solo durante las operaciones que deban protegerse juntas.
 
+### 4.3 Cómo elegir una primitiva
+
+Primero preguntate si la solución garantiza la propiedad buscada. Después evaluá cuánto cuesta esperar y si el hilo puede dormir.
+
+| Situación | Elección y justificación |
+|---|---|
+| Proteger unos pocos cambios en la cola de un driver | Un spin lock puede servir si la espera es breve y el dueño puede seguir ejecutándose. |
+| Reservar el disco durante una operación de E/S | Si el contexto permite dormir, usar exclusión bloqueante. Mantener un spin lock durante la E/S desperdicia CPU y el dueño podría tener que bloquearse. |
+| Incrementar un contador compartido | Un semáforo binario inicializado en 1 es correcto si todos protegen la operación completa. Para un incremento aislado puede convenir una operación atómica. |
+| Administrar N recursos equivalentes | Un semáforo contador inicializado en N permite hasta N usuarios simultáneos. |
+
+Si el driver inicia una operación asíncrona, hay que distinguir **reservar el recurso** de **esperar la finalización**. Por ejemplo, el hilo puede dormir esperando una señal que el manejador de interrupción emite al terminar la E/S.
+
 ---
 
 ## 5. Monitores y variables de condición
