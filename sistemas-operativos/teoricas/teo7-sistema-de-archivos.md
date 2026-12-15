@@ -70,7 +70,7 @@ Las respuestas a estas preguntas determinan las características del **FS**, esp
 
 ### 3.1 ¿Qué es un archivo?
 
-Un archivo es un mecanismo de abstraccion con nombre de información relacionada que se registra en el almacenamiento secundario. Para nosotros —y para los sistemas operativos como Unix— los archivos no tienen estructura interna predefinida; para darles una, se puede incluir una extensión que indique su contenido:
+Un archivo es un mecanismo de abstracción con nombre de información relacionada que se registra en el almacenamiento secundario. Para nosotros —y para los sistemas operativos como Unix— los archivos no tienen estructura interna predefinida; para darles una, se puede incluir una extensión que indique su contenido:
 
 - `archivo.txt` — archivo con contenido de texto.
 - `archivo.tex` — archivo con código fuente de LaTeX.
@@ -82,32 +82,32 @@ Además de almacenar información, los archivos son de propósito tan general qu
 
 Los archivos se pueden estructurar de varias maneras tenemos tres grandes posibilidades:
 
-1. **Secuencia de bytes:** provee la maxima flexibilidad, lo programas  de usuario puede hacer cualquier cosa. Aqui el sistema operativo no ayuda, pero tampoco estorba.
+1. **Secuencia de bytes:** provee la máxima flexibilidad, lo programas  de usuario puede hacer cualquier cosa. Aquí el sistema operativo no ayuda, pero tampoco estorba.
 
-2. **Secuencia de registros:** en este modelo, un archivo es una secuencia de registros de longitud fija, cada uno con alguna estructura interna, la idea central es que la operacion de lectura devuelve un registro y la de escritura crea o sobreescribe un registro.
+2. **Secuencia de registros:** en este modelo, un archivo es una secuencia de registros de longitud fija, cada uno con alguna estructura interna, la idea central es que la operación de lectura devuelve un registro y la de escritura crea o sobreescribe un registro.
 
-3 **Arbol de registros ordenados por claves:** la estructura consiste en un **arbol de registros** de longitud variable, cada uno contiene un campo **key** es una posicion fija del registro, la operacion clave aqui es obtener el registro con una cierta clave, al estar ordenado la busqueda es eficiente.
+3. **Árbol de registros ordenados por claves:** la estructura consiste en un **árbol de registros** de longitud variable, cada uno contiene un campo **key** es una posición fija del registro, la operación clave aquí es obtener el registro con una cierta clave, al estar ordenado la búsqueda es eficiente.
 
 ### 3.3 Tipos de archivos
 
-Los sistemas operativos soporntan distintos tipos de archivos. Por ejemplo en **UNIX** y **Windows** tenemos los siguentes:
+Los sistemas operativos soportan distintos tipos de archivos. Por ejemplo en **UNIX** y **Windows** tenemos los siguientes:
 
-* **Archivos regulares:** estos contienen informacion del usuario, se llaman regulares ya que son con los que lidia la mayoria del tiempo los usuarios, estos son por lo general *archivos ASCII* o *binarios*.
+* **Archivos regulares:** estos contienen información del usuario, se llaman regulares ya que son con los que lidia la mayoría del tiempo los usuarios, estos son por lo general *archivos ASCII* o *binarios*.
 * **Directorios:** estos sirven para mantener la estructura del **file system**.
 
 En el caso particular de **UNIX** tenemos archivos especiales como:
 
-* **Character special files:** estos estan relacionados con las E/S del sistema y se usan para modelar dispositivos de E/S seriales, tales como terminales, impresoras, redes, etc (mas info en [entrada-salida](teo6-drivers-entrada-salida.md)).
+* **Character special files:** estos están relacionados con las E/S del sistema y se usan para modelar dispositivos de E/S seriales, tales como terminales, impresoras, redes, etc (más info en [entrada-salida](teo6-drivers-entrada-salida.md)).
 
-* **Block special files:** su uso mas comun es para modelar discos.
+* **Block special files:** su uso más común es para modelar discos.
 
 ### 3.4 Acceso a archivos
 
-Los primeros sistemas operativos tenian un solo tipo de acceso el cual era **acceso secuencial**, en estos sistemas, un proceso podia leer todos los bytes o registros de un archivo en orden, comenzando desde el principio, estos podian revovinarse de manera que se podian leer muchas veces eran conveniente en almacenamiento de cinta magenitica.
+Los primeros sistemas operativos tenían un solo tipo de acceso el cual era **acceso secuencial**, en estos sistemas, un proceso podía leer todos los bytes o registros de un archivo en orden, comenzando desde el principio, estos podían rebobinarse de manera que se podían leer muchas veces eran conveniente en almacenamiento de cinta magnética.
 
 Luego surgieron los **archivos de acceso aleatorio** que resultaban convenientes para ciertos usos como por ejemplo bases de datos.
 
-Se pueden usar dos metodos para especificar donde comenzar a leer. En el primero, cada operacion de lectura indica la posicion desde donde empezar a leer, luego tenemos la operacion especial `seek`, para establecer la posicion actual.
+Se pueden usar dos métodos para especificar dónde comenzar a leer. En el primero, cada operación de lectura indica la posición desde donde empezar a leer, luego tenemos la operación especial `seek`, para establecer la posición actual.
 
 
 ### 3.5 Atributos de los archivos
@@ -148,14 +148,14 @@ Por ejemplo, si un archivo contiene `ABCDE` y usamos `seek` para ubicarnos en la
 
 ## 4. Directorios
 
-Para llevar a cabo el registro de archivos, los fily systems normalmente tienen directorios o carpetas, los cuales en si mismos son archivos.
+Para llevar a cabo el registro de archivos, los file systems normalmente tienen directorios o carpetas, los cuales en si mismos son archivos.
 
 
 ### 4.1 Sistema de directorios de un solo nivel
 
-La forma mas simple de sistema de directorios es tener un unico directorio que contenga todos los archivos, a este se lo llama **root directory**, eran comunes en las primeras computadores debido a que habia un unico usuario.
+La forma más simple de sistema de directorios es tener un único directorio que contenga todos los archivos, a este se lo llama **root directory**, eran comunes en las primeras computadores debido a que había un único usuario.
 
-Las ventajas de este esquema es su simplicidad y la capacidad de localizar archivos rapidamente, a veces se suele utilizar en dispositivos embebidos simples como camaras digitales y algunos reproductores de musica.
+Las ventajas de este esquema son su simplicidad y la capacidad de localizar archivos rápidamente, a veces se suele utilizar en dispositivos embebidos simples como cámaras digitales y algunos reproductores de música.
 
 ### 4.2 Sistema de directorios jerárquico
 
@@ -169,11 +169,11 @@ Además de facilitar la organización, esta jerarquía permite que dos archivos 
 
 **MULTICS** fue uno de los primeros sistemas operativos en incorporar esta forma de organización en la década de 1960. Hoy es la más habitual en los sistemas de archivos de propósito general.
 
-Con este enfoque podemos tener tantos directorios como querramos formando un arbol de directorios
+Con este enfoque podemos tener tantos directorios como queramos formando un árbol de directorios
 
 ### 4.3 Nombres de rutas
 
-Cuando tenemos ujn file system organizado como un arbol de directorios, se necesita alguna forma de especificar nombres de archivo. Comunmente se usan dos metodos diferentes
+Cuando tenemos un file system organizado como un árbol de directorios, se necesita alguna forma de especificar nombres de archivo. Comúnmente se usan dos métodos diferentes
 
 1. **Nombre de ruta absoluto:** consiste en la ruta desde el **root directory** hasta el archivo como por ejemplo `/usr/martin/apuntes.txt`, esto significa que el root contiene un subdirectorio llamado `usr` y el mismo contiene un subdirectorio llamado `martin`
 
@@ -181,7 +181,7 @@ Cuando tenemos ujn file system organizado como un arbol de directorios, se neces
     * **UNIX:** `/usr/martin/apuntes.txt`
     * **MULTICS:** `>usr>martin>apuntes.txt`
 
-2. **Nombre de ruta relativo:** este se usa en conjunto con el concepto de **working directory**, un usuario puede designar un directorio como el current working, en cuyo caso todos los path names que no comienzen desde el root directory se toman relativos al working directory. Por ejemplo si el current directory es `usr/martin`, entonces `usr/martin/apuntes.txt` puede referirse simplemente como `apuntes.txt`
+2. **Nombre de ruta relativo:** este se usa en conjunto con el concepto de **working directory**, un usuario puede designar un directorio como el current working, en cuyo caso todos los path names que no comiencen desde el root directory se toman relativos al working directory. Por ejemplo si el current directory es `usr/martin`, entonces `usr/martin/apuntes.txt` puede referirse simplemente como `apuntes.txt`
 
 ### 4.4 Operaciones sobre directorios
 
@@ -207,7 +207,7 @@ Con enlaces físicos a archivos regulares, varios directorios pueden apuntar al 
 
 ---
 
-## 5. Implementacion de Archivos
+## 5. Implementación de Archivos
 
 Para el **FS**, un archivo es esencialmente una **lista de bloques de datos más sus metadatos**. La pregunta clave es: ¿cómo organizamos esos bloques en el disco? A lo largo del tiempo surgieron distintos esquemas, cada uno intentando mejorar las limitaciones del anterior.
 
@@ -217,7 +217,7 @@ La idea más simple es almacenar todos los bloques de un archivo de forma contig
 
 **Ventaja:** 
 
-- Tiene una implementancion sumamente sencilla ya que llevar el registro de donde estan los bloques de un archivo se reduce a recordar la direccion en disco del primer y ultimo bloque.
+- Tiene una implementación sumamente sencilla ya que llevar el registro de dónde están los bloques de un archivo se reduce a recordar la dirección en disco del primer y último bloque.
 
 - las lecturas son extremadamente rápidas, ya que el cabezal del disco no necesita saltar entre posiciones.
 
@@ -233,7 +233,7 @@ Por estas razones, este esquema no se usa en sistemas de archivos modernos.
 
 Para resolver los problemas anteriores, se pueden organizar los bloques como una **lista enlazada**: cada bloque contiene los datos y un puntero al siguiente bloque del archivo.
 
-**Ventajas:** el archivo puede crecer libremente usando cualquier bloque libre del disco, y la fragmentación deja de ser un problema a diferencia de la asignacion contigua.
+**Ventajas:** el archivo puede crecer libremente usando cualquier bloque libre del disco, y la fragmentación deja de ser un problema a diferencia de la asignación contigua.
 
 **Problemas:**
 
@@ -267,7 +267,7 @@ Para leer el archivo A, el FS consulta la tabla: empieza en el bloque 1, que apu
 
 **Limitación:** la tabla debe cargarse completa en memoria. En discos grandes, esto puede consumir una cantidad significativa de RAM, lo cual es un problema en sistemas con recursos limitados.
 
-Por ejemplo con un 1 TB de disco y un tamanio de bloque de 1 KB, la tabla ocupa 4 GB en memoria **RAM**
+Por ejemplo con un 1 TB de disco y un tamaño de bloque de 1 KB, la tabla ocupa 4 GB en memoria **RAM**
 
 ### 5.4 Esquema 4: I-Nodes
 

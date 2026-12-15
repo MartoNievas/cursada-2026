@@ -10,7 +10,7 @@ Un **programa** es una secuencia de pasos escrita en algún lenguaje (C, Python,
 
 > **Definición clave:** Un proceso es una instancia de programa en ejecución.
 
-Esta definicion incluye los valores actuales del **pragram counter**, registros y variables. Conceptualmente cada proceso tiene su **CPU** virtual.
+Esta definición incluye los valores actuales del **program counter**, registros y variables. Conceptualmente cada proceso tiene su **CPU** virtual.
 
 A cada proceso se le asigna un identificador numérico único llamado **PID** (Process ID).
 
@@ -46,17 +46,17 @@ Visto desde la memoria, un proceso está compuesto por:
 
 ## 2. Ciclo de vida de un proceso
 
-En los sistemas operativos necesita haber alguna forma de poder crear procesos o terminalos, los cuatro eventos princiaples que causan creacion de procesos son: 
+Los sistemas operativos necesitan mecanismos para crear y terminar procesos. Cuatro eventos principales pueden dar lugar a la creación de procesos.
 
-1. Inicializacion del sistema.
+1. Inicialización del sistema.
 
-2. Ejecucion de una **system call** de creacion de procesos por parte de un proceso en ejecucion.
+2. Ejecución de una **system call** de creación de procesos por parte de un proceso en ejecución.
 
 3. Una solicitud del usuario para crear un nuevo proceso.
 
-4. Iniciacion de un trabajo por lotes (batch job).
+4. Iniciación de un trabajo por lotes (batch job).
 
-Todas estas formas de crear procesos tienen en comun que debe haber un procesos previo para poder crear nuevos, puede ser un proceso de usuario, un proceso del sistema invocado desde el teclado, etc. Pero para poder tener todo en marcha el primer proceso se construye manualmente (hard-crafted) cuando arranca el sistema.
+Todas estas formas de crear procesos tienen en común que debe haber un proceso previo para poder crear nuevos, puede ser un proceso de usuario, un proceso del sistema invocado desde el teclado, etc. Pero para poder tener todo en marcha el primer proceso se construye manualmente (hard-crafted) cuando arranca el sistema.
 
 ### 2.1 fork() y exec()
 
@@ -89,7 +89,7 @@ Después de `fork()`, padre e hijo tienen espacios de direcciones separados. El 
 
 Todos los procesos están organizados **jerárquicamente**, como un árbol. Cuando el SO inicia, lanza un proceso raíz llamado **`init`** o **`systemd`** (PID = 1), un proceso tiene solo un padre.
 
-En UNIX, un proceso y todos sus hijos y descendientes forman juntos un grupo de procesos (process group), cuando el usuario envia una señal ya sea mediante el teclado con **CTRL-C** o mediante la **syscall** `kill` esta se entrega a cada proceso del grupo
+En UNIX, un proceso y todos sus hijos y descendientes forman juntos un grupo de procesos (process group), cuando el usuario envía una señal ya sea mediante el teclado con **CTRL-C** o mediante la **syscall** `kill` esta se entrega a cada proceso del grupo
 
 
 
@@ -108,26 +108,26 @@ Cada proceso tiene un **padre** (PPID — Parent PID).
 
 ### 2.4 Terminación
 
-Luego de que un proceso es creado, comienza a ejecutarse y hace realiza su trabajo, luego de eso termina, usualmente debido a una de las siguienes condiciones: 
+Una vez creado, el proceso comienza a ejecutarse y realiza su trabajo. Por lo general, termina por alguna de las siguientes causas.
 
 1. Salida normal (voluntaria)
 2. Salida por error (voluntaria)
 3. Error fatal (involuntaria)
 4. Eliminado por otro proceso (involuntaria)
 
-La primera situacion suele ser la mas comun de todas debido a que los programa suelen terminar de manera correcta.
+La primera situación suele ser la más común de todas debido a que los programa suelen terminar de manera correcta.
 
-La segunda razon para terminacion es que el proceso descubre un error faltal por ejemplo se ejecuta:
+La segunda razón para terminación es que el proceso descubre un error fatal por ejemplo se ejecuta:
 
 ```bash
 cc foo.c
 ```
 
-Para compilar el archivo `foo.c` pero este mismo no existe, el compilador anuncia el codigo de error y sale.
+Para compilar el archivo `foo.c` pero este mismo no existe, el compilador anuncia el código de error y sale.
 
-La tercera razon para la terminacion es un error causado por el proceso, a menudo debido a bug en el programa.
+La tercera razón para la terminación es un error causado por el proceso, a menudo debido a bug en el programa.
 
-Por ultimo la cuarta razon se debe a que otro proceso mediante una **syscall** coomo kill le envia una señal para que se mate. 
+Por último, la cuarta razón se debe a que otro proceso mediante una **syscall** como kill le envía una señal para que se mate.
 
 Cuando un proceso llama a `exit(status)`:
 - Indica al SO que puede liberar todos sus recursos
@@ -142,13 +142,13 @@ Por convención:
 
 ## 3. Estados e implementación de los procesos
 
-Aunque cada proceso es una entidad independiente, con su propio program counter logico y estado interno a menudo necestian interactuar con otro procesos, las actividades de E/S dan origen al concepto de **estado de un proceso**. Consideremos el siguiene codigo para poder ilustrar mejor
+Aunque cada proceso es una entidad independiente, con su propio program counter lógico y estado interno a menudo necesitan interactuar con otros procesos, las actividades de E/S dan origen al concepto de **estado de un proceso**. Consideremos el siguiente código para poder ilustrar mejor
 
 ```bash
 cat capitulo1 capitulo2 capitulo3 | grep tree
 ```
 
-El primer proceso `cat` concatena y saca por pantalla tres archivos. El segundo proceso, que ejecuta `grep`, selecciona todas las lineas que contienen la palabra "tree", dependiendo de las velocidades relativas de los procesos puede pasar que `grep` este listo antes para ser ejecutado que `cat`, de esta manera no tendria input, por lo tanto se bloquea, y se desbloquea en el momento que hay input disponible
+El primer proceso `cat` concatena y saca por pantalla tres archivos. El segundo proceso, que ejecuta `grep`, selecciona todas las líneas que contienen la palabra "tree", dependiendo de las velocidades relativas de los procesos puede pasar que `grep` esté listo antes para ser ejecutado que `cat`, de esta manera no tendría input, por lo tanto se bloquea, y se desbloquea en el momento que hay input disponible.
 
 ### 3.1 Los tres estados fundamentales
 
@@ -172,11 +172,11 @@ El primer proceso `cat` concatena y saca por pantalla tres archivos. El segundo 
 
 > **Nota:** La **carga del sistema** = cantidad de procesos en estado **Ready**.
 
-Logicamente los dos primeros estados resultan similares. En ambos casos el proceso esta dispuesto a ejecutarse, solo que en el segundo temporalmente no hay **CPU** disponible para el. El tercer estado es fundamentalmente diferente, ya que el proceso no puede ejecutarse incluso si la **CPU** esta idle (no esta haciendo nada).
+Lógicamente los dos primeros estados resultan similares. En ambos casos el proceso está dispuesto a ejecutarse, solo que en el segundo temporalmente no hay **CPU** disponible para el. El tercer estado es fundamentalmente diferente, ya que el proceso no puede ejecutarse incluso si la **CPU** está idle (no está haciendo nada).
 
 ### 3.2 El PCB (Process Control Block)
 
-Para la Implementación de procesos, el sistema operativo mantiene una tabla (un array de structs) llamada **tabla de procesos**, con una entrada por procesos la cual se conoce comunmente como **Process Control Block (PCB)** esta contiene informacion importante sobre el estado del proceso la cual es la siguiente:
+Para la implementación de procesos, el sistema operativo mantiene una tabla (un array de structs) llamada **tabla de procesos**, con una entrada por proceso, la cual se conoce comúnmente como **Process Control Block (PCB)**. Esta contiene información importante sobre el estado del proceso, la cual es la siguiente:
 
 | Gestión de procesos | Gestión de memoria | Gestión de archivos |
 |---|---|---|
@@ -232,7 +232,7 @@ Observá durante un intervalo representativo cuántos hilos están ejecutándose
 
 La mejora es probable si los cinco están ocupados de forma sostenida y queda trabajo independiente listo para ejecutar. La fórmula anterior estima la utilización de **una sola CPU**.
 
-### 4.2 El Scheduler (Solo mencion)
+### 4.2 El Scheduler (Solo mención)
 
 El **scheduler** (planificador) elige qué proceso listo pasa a ejecutar en la CPU.
 
@@ -240,7 +240,7 @@ El **scheduler** (planificador) elige qué proceso listo pasa a ejecutar en la C
 - Su función: decidir a qué proceso le corresponde ejecutar en cada momento
 - Pocas cosas tienen mayor impacto en el rendimiento de un SO que su política de scheduling
 
-### 4.3 Ejecutar en la CPU: el Quantum (Solo mencion)
+### 4.3 Ejecutar en la CPU: el Quantum (Solo mención)
 
 Solo **un proceso a la vez** puede estar en la CPU (en sistemas con un único núcleo). La pregunta es: ¿por cuánto tiempo?
 
@@ -304,7 +304,7 @@ La E/S es **muy lenta** comparada con la CPU. Quedarse esperando activamente (bu
 - Aún desperdicia quantum hasta que la E/S esté lista
 
 **Interrupciones (el modo correcto):**
-- El SO no le otorga más quanta al proceso hasta que su E/S esté lista
+- El SO no le otorga más quantum al proceso hasta que su E/S esté lista
 - El hardware comunica que la E/S terminó mediante una **interrupción**
 - La interrupción es atendida por el SO, que "despierta al proceso" (lo mueve de BLOQUEADO a LISTO)
 - Permite la **multiprogramación** real
@@ -337,7 +337,7 @@ if (resultado > 0 && FD_ISSET(fd, &lectura)) {
 
 ## 6. Threads
 
-En los sistemas tradicionales, cada proceso tiene un espacio de direccionesy un unico thread. Sin embargo en muchas situaciones resulta util tener mulplies threads de control en el mismo espacio de direcciones ejecutandose en cuasi-paralelo.
+En los sistemas tradicionales, cada proceso tiene un espacio de direcciones y un único thread. Sin embargo, en muchas situaciones resulta útil tener múltiples threads de control en el mismo espacio de direcciones ejecutándose en cuasiparalelo.
 
 ### 6.1 Uso de los threads
 
@@ -351,9 +351,9 @@ Por ejemplo, en un editor de texto con un solo thread, si el autoguardado espera
 
 Como ambos threads comparten el espacio de direcciones, el de autoguardado puede acceder al documento directamente. Si el usuario sigue editándolo, los threads deben coordinarse para que el autoguardado obtenga una copia consistente. También se podría usar un segundo proceso para guardar el documento, usando memoria compartida o enviándole una copia.
 
-Otro ejemplo donde los threads pueden resultar superiores a los procesos es para servidores. En un servidor Wen llegan requests de paginas todo el tiempo y la pagina solicitada se envia de vuelta al cliente, una forma de organizar el servidor puede ser poniendo un thread llamado **dispatcher**, lee la red de requests entrantes. Despues de examinar el request entrante elige un worker thread inactivo y le entrega la request, el dispatcher despierta al woker, este resuelve la request y se bloque/duerme.
+Otro ejemplo donde los threads pueden resultar superiores a los procesos es para servidores. En un servidor web llegan requests de páginas todo el tiempo y la página solicitada se envía de vuelta al cliente, una forma de organizar el servidor puede ser poniendo un thread llamado **dispatcher**, lee la red de requests entrantes. Después de examinar el request entrante elige un worker thread inactivo y le entrega la request, el dispatcher despierta al worker, este resuelve la request y se bloque/duerme.
 
-Este esquema es superior a tener un proceso por cada request ya que los threads son mas economicos que un proceso.
+Este esquema es superior a tener un proceso por cada request ya que los threads son más económicos que un proceso.
 
 ### 6.2 Modelo clásico de threads
 
@@ -368,13 +368,13 @@ El **kernel** planifica sus threads y puede ejecutar varios en paralelo si hay m
 
 Cada proceso tiene su propio espacio de direcciones. Los procesos pueden usar los mismos recursos físicos, como la memoria y el disco, a través del sistema operativo. Para compartir una región de memoria entre procesos, pueden pedirle al sistema operativo que la mapee en el espacio de direcciones de cada uno.
 
-Los diferentes threads en un proceso no son tan independientes como los diferentes proceso. Todos los threads al tener el mismo espacio de direcciones comparten variables globales. Dado que cada thread puede acceder a cada direccion de memoria dentro del espacio de direcciones del proceso, un thread puede leer, escribir o incluso borrar el stack de otro thread, no existe proteccion entre threads (1) porque es imposible y (2) no deberia ser necesaria.
+Los diferentes threads en un proceso no son tan independientes como los diferentes procesos. Todos los threads al tener el mismo espacio de direcciones comparten variables globales. Dado que cada thread puede acceder a cada dirección de memoria dentro del espacio de direcciones del proceso, un thread puede leer, escribir o incluso borrar el stack de otro thread, no existe protección entre threads (1) porque es imposible y (2) no debería ser necesaria.
 
-La proteccion entre thread se dice que no es necesaria ya que un thread pertenece a un unico usuario ya que pertenece a un unico proceso, por lo tanto estan ahi porque el usuario lo quizo y los hizo para cooperar no para que compitan por los recursos.
+La protección entre threads se dice que no es necesaria ya que un thread pertenece a un único usuario ya que pertenece a un único proceso, por lo tanto están ahí porque el usuario lo quiso y los hizo para cooperar no para que compitan por los recursos.
 
-A continuacion una tabla comparativa de elementos de procesos y threads:
+A continuación una tabla comparativa de elementos de procesos y threads:
 
-| Elementos por proceso (Per-process items) | Elementos por thread (Per-thread items) |
+| Elementos por proceso (Per-process ítems) | Elementos por thread (Per-thread ítems) |
 |---|---|
 | Espacio de direcciones (Address space) | Contador de programa (Program counter) |
 | Variables globales (Global variables) | Registros (Registers) |
@@ -384,11 +384,11 @@ A continuacion una tabla comparativa de elementos de procesos y threads:
 | Señales y manejadores de señales (Signal handlers) |  |
 | Información de contabilidad (Accounting information) |  |
 
-Los elementos de la primera columna son propiedades de los procesos, no propiedades del thread. Esto es logico ya que el proceso es la unidad de gestion de recursos, no el thread, lo que se intenta lograr con este concepto de thread es la capacidad de multiples threads de ejecucion compartan un conjunto de recursos para que puedan trabajar juntos relacionados en alguna tarea.
+Los elementos de la primera columna son propiedades de los procesos, no propiedades del thread. Esto es lógico ya que el proceso es la unidad de gestión de recursos, no el thread, lo que se intenta lograr con este concepto de thread es la capacidad de múltiples threads de ejecución compartan un conjunto de recursos para que puedan trabajar juntos relacionados en alguna tarea.
 
-Al igual que un proceso tradicional un thread puede tener distintos estados: *running*, *ready*, *blocked* o *terminated* tiene la misma semantica que en un proceso. Por ejemplo un thread que esta en *running* tiene actualmente la **CPU** y esta activo, por otro lado si realiza una syscall para leer el teclado se pone en estado *blocked* esta que se suministre el input.
+Al igual que un proceso tradicional, un thread puede tener distintos estados: *running*, *ready*, *blocked* o *terminated*. Estos estados tienen la misma semántica que en un proceso. Por ejemplo, un thread que está en *running* tiene actualmente la **CPU** y está activo. Por otro lado, si realiza una syscall para leer el teclado se pone en estado *blocked* hasta que se suministre el input.
 
-Es importante darse cuenta que cada thread tiene su propio stack, cada stack contiene un frame de cada procedimiento llamado que aun no ha retornado. Este frame contiene las variables locales del procedimiento y la direccion de retorno a utilizar cuado el procedimiento finalice. Esto es asi porque cada thread pude tener un flujo de ejecucion distinto, con diferentes llamados de otra manera no se podria saber a donde retorna cada thread.
+Es importante darse cuenta de que cada thread tiene su propio stack, cada stack contiene un frame de cada procedimiento llamado que aún no ha retornado. Este frame contiene las variables locales del procedimiento y la dirección de retorno a utilizar cuando el procedimiento finalice. Esto es así porque cada thread pude tener un flujo de ejecución distinto, con diferentes llamados de otra manera no se podría saber a donde retorna cada thread.
 
 #### Creación, terminación y espera
 

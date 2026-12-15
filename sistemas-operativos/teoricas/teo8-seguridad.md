@@ -11,10 +11,10 @@
 La seguridad de la información consiste en preservar tres propiedades esenciales:
 
 - **Confidencialidad:** solo los sujetos autorizados pueden acceder a la información.
-- **Integridad:** significa que lo usuarios no autorizados no deberian poder modificar ningun dato sin el permiso del propietario.
+- **Integridad:** significa que los usuarios no autorizados no deberían poder modificar ningún dato sin el permiso del propietario.
 - **Disponibilidad:** la información y los servicios son accesibles cuando se los necesita, nadie puede puede perturbar el sistemas para volverlo inutilizable.
 
-Mas adelante se vio que estas tres propiedades no eran suficiente con lo que se introdujeron otras, como la autenticidad, trazabilidad/responsabilidad, no repudio y otras.
+Más adelante se vio que estas tres propiedades no eran suficiente con lo que se introdujeron otras, como la autenticidad, trazabilidad/responsabilidad, no repudio y otras.
 
 ### 1.2 Amenazas a la información
 
@@ -303,7 +303,7 @@ Mide rasgos biológicos, fisiológicos o conductuales del individuo que resultan
 
 ### 5.1 Monitor de referencias
 
-- **Monitor de referencias:** Componente del kernel el cual recibe todoas las syscalls que involucran seguridad, tales como abrir archivos, y decide si deben procesarse o no, es el encargado de la mediacion, permitiendo centralizar todas las desiciones de seguridad. Requiere cumplir tres propiedades de diseño:
+- **Monitor de referencias:** Componente del kernel el cual recibe todas las syscalls que involucran seguridad, tales como abrir archivos, y decide si deben procesarse o no, es el encargado de la mediación, permitiendo centralizar todas las decisiones de seguridad. Requiere cumplir tres propiedades de diseño:
   - **Mediación completa:** Intercepta absolutamente todas las operaciones de acceso relevantes.
   - **A prueba de manipulaciones:** Es resistente a modificaciones no autorizadas.
   - **Verificable:** Su diseño e implementación son lo suficientemente compactos como para ser auditados formalmente.

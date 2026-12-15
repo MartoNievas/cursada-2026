@@ -21,11 +21,11 @@ Vamos de cabeza con esta última.
 
 ## 1. Espacios de direcciones
 
-Un espacio de direcciones es el conjunto de direcciones que un proceso puede usar para direccionar memoria. Asi como el proceso abstrae a la **CPU** fisica, el *address space* abstrae la memoria fisica, permitiendo que cada proceso tenga su propio espacio privado.
+Un espacio de direcciones es el conjunto de direcciones que un proceso puede usar para direccionar memoria. Así como el proceso abstrae a la **CPU** física, el *address space* abstrae la memoria física, permitiendo que cada proceso tenga su propio espacio privado.
 
 ### 1.1 Fragmentación de Memoria
 
-La fragmentación es un problema ya que podría generar situaciones donde tenemos suficiente memoria para atender una solicitud, pero no es continua. Esto con el tiempo puede volverse muy grave, ya que básicamente se nos licuan los recursos del **SO**.
+La fragmentación es un problema ya que podría generar situaciones donde tenemos suficiente memoria para atender una solicitud, pero no es continua. Esto, con el tiempo, puede volverse muy grave, ya que básicamente se nos licuan los recursos del **SO**.
 
 Una alternativa sería compactar, pero esto requiere reubicación, la cual es muy costosa en tiempo y en un **SO** RT es imposible.
 
@@ -52,15 +52,15 @@ Esta organización se relaciona estrechamente con la fragmentación debido a que
 
 ### 1.3 Swapping
 
-En sistemas reales, la **RAM** total requerida por todos los procesos suele superar a la memoria fisica disponible. Para manejar esta sobrecarga se suele usar lo que se conoce como **swapping**, esta estrategia consiste en traer los procesos desde disco a la **RAM**, ejecutarlos un tiempo y luego devolverlos a disco/SSD cuando estan inactivos.
+En sistemas reales, la **RAM** total requerida por todos los procesos suele superar a la memoria física disponible. Para manejar esta sobrecarga se suele usar lo que se conoce como **swapping**, esta estrategia consiste en traer los procesos desde disco a la **RAM**, ejecutarlos un tiempo y luego devolverlos a disco/SSD cuando están inactivos.
 
-Esta estrategia tiene un inconveniente al entrar y salir procesos de memoria mediante swapping, se van generando huecos de memoria libre, eso genera fragmentacion de la misma. 
+Esta estrategia tiene un inconveniente al entrar y salir procesos de memoria mediante swapping, se van generando huecos de memoria libre, eso genera fragmentación de la misma.
 
-Una posible solucion seria juntar todo en un unico hueco grande moviendo todos los procesos hacia abajo, casi nunca se hace porque consume demasiado tiempo de **CPU**.
+Una posible solución sería juntar todo en un único hueco grande moviendo todos los procesos hacia abajo, casi nunca se hace porque consume demasiado tiempo de **CPU**.
 
 ### 1.4 Gestión de la memoria libre
 
-A continuación vamos a ver distintos métodos de organización de memoria. Para esta explicación me voy a basar en el libro **Modern Operating Systems, Andrew S. Tanenbaum** junto con las teoricas de la materia.
+A continuación vamos a ver distintos métodos de organización de memoria. Para esta explicación me voy a basar en el libro **Modern Operating Systems, Andrew S. Tanenbaum** junto con las teóricas de la materia.
 
 **Gestión de Memoria con Bitmaps**
 
@@ -97,7 +97,7 @@ Cuando los procesos y huecos se mantienen en una lista ordenada por dirección, 
 
 | Algoritmo | Funcionamiento | Ventajas / Desventajas |
 |---|---|---|
-| **First Fit (Primer ajuste)** | Busca el primer hueco lo suficientemente grande y lo divide en dos: una parte para el proceso y otra que queda libre. | Es rápido porque termina la búsqueda en el primer hueco que sirve. Suele dejar huecos mas grandes en promedio |
+| **First Fit (Primer ajuste)** | Busca el primer hueco lo suficientemente grande y lo divide en dos: una parte para el proceso y otra que queda libre. | Es rápido porque termina la búsqueda en el primer hueco que sirve. Suele dejar huecos más grandes en promedio |
 | **Next Fit (Siguiente ajuste)** | Funciona como First Fit, pero retoma la búsqueda donde terminó la anterior. | — |
 | **Best Fit (Mejor ajuste)** | Busca el hueco donde el proceso entre más justo. | Es más lento que First Fit y deja pequeños bloques inservibles. |
 | **Worst Fit (Peor ajuste)** | Elige el hueco más grande disponible para que el espacio sobrante siga siendo útil. | Da malos resultados en simulaciones. |
@@ -106,7 +106,7 @@ Cuando los procesos y huecos se mantienen en una lista ordenada por dirección, 
 
 > Todos estos esquemas tienen sus limitaciones: algunos producen fragmentación externa, otros fragmentación interna, ninguno es perfecto.
 
-> **Nota:** los primeros cuatro pueden acelerarse manteniendo listas separadas de procesos y huecos, incluso guardando metadatos dentro de los propios huecos, aunque esto encarese la liberacion al tener que mover el segmento de una lista a otra. 
+> **Nota:** los primeros cuatro pueden acelerarse manteniendo listas separadas de procesos y huecos, incluso guardando metadatos dentro de los propios huecos, aunque esto encarece la liberación al tener que mover el segmento de una lista a otra.
 
 ---
 
@@ -114,7 +114,7 @@ Cuando los procesos y huecos se mantienen en una lista ordenada por dirección, 
 
 Anteriormente mencionamos el problema de la **reubicación**, el cual va de la mano con otro: si tengo $N$ bytes de memoria y un programa de tamaño $M > N$ pero que no necesita más de $K < N$ bytes a la vez, debería poder correrlo sin recurrir al *swapping* completo. 
 
-La solución es la **memoria virtual**: el espacio de direcciones de cada programa se divide en bloques contiguos llamados **paginas**, que se mapean a memoria fisica, sin necesiadad de que esten todas en **RAM** al mismo tiempo para ejecutar.
+La solución es la **memoria virtual**: el espacio de direcciones de cada programa se divide en bloques contiguos llamados **páginas**, que se mapean a memoria física, sin necesidad de que estén todas en **RAM** al mismo tiempo para ejecutar.
 
 Su implementación requiere ayuda del **hardware**, más concretamente una unidad llamada **Memory Management Unit (MMU)**. De manera simplificada, así funciona el acceso a una celda con memoria virtual:
 
@@ -161,7 +161,7 @@ El manejo de esta excepción se describe en [5.1 Manejo del page fault](#51-mane
 
 ### 2.2 Tablas de páginas
 
-Una tabla de paginas matematicamente hablando es una funcion la cual mapea una direccion de pagina virtual a un marco de pagina.
+Una tabla de páginas matemáticamente hablando es una función la cual mapea una dirección de página virtual a un marco de página.
 
 **Entradas de la Tabla de Páginas**
 
@@ -181,15 +181,15 @@ El mecanismo básico para asegurar la protección consiste en asignar a cada pro
 
 ### 2.3 Memoria Asociativa (TLB)
 
-Todo sistema con paginacion tiene dos problemas criticos
+Todo sistema con paginación tiene dos problemas críticos
 
-1. La traduccion debe ser extremadamente rapida.
-2. Las tablas de paginas no pueden ocupar demasiada **RAM**.
+1. La traducción debe ser extremadamente rápida.
+2. Las tablas de páginas no pueden ocupar demasiada **RAM**.
 
-Asi que mantener la tabla de paginas en registros de hardware es inviable por el costo y lentitud por el context switch, y tenerlas en **RAM** duplica los accesos a memoria.
+Así que mantener la tabla de páginas en registros de hardware es inviable por el costo y lentitud por el context switch, y tenerlas en **RAM** duplica los accesos a memoria.
 
 
-**Solución:** Agregar una pieza de **hardware** caché conocida como *Translation Lookaside Buffer* (**TLB**), la cual almacena las traducciones mas usadas.
+**Solución:** Agregar una pieza de **hardware** caché conocida como *Translation Lookaside Buffer* (**TLB**), la cual almacena las traducciones más usadas.
 
 La **TLB** es una memoria caché pequeña pero extremadamente rápida. Es **asociativa**, lo que significa que busca entre todas sus entradas en paralelo mediante una *Matching Unit* (que genera un alto consumo de energía). Se almacena dentro de la **CPU** y guarda las traducciones más recientes.
 
@@ -223,7 +223,7 @@ La distribución de bits de la dirección física funciona así:
 
 Cuando ocurre un **page fault** una cuestión de diseño esencial es saber qué página desalojar para dar espacio a la siguiente. Esta decisión determina enormemente el rendimiento del **SO**.
 
-Aqui el objetivo principal es desalojar una pagina que no se este usando intensamente para evitar tener que traerla de vuelta desde **RAM** de manera inmediata.
+Aquí el objetivo principal es desalojar una página que no se este usando intensamente para evitar tener que traerla de vuelta desde **RAM** de manera inmediata.
 
 ### 3.1 Óptimo (OPT)
 
@@ -288,15 +288,15 @@ Es el que mejor funciona en la práctica, aunque es costoso de implementar. La i
 
 ## 4. Diseño de sistemas de paginación
 
-Conocer la mecanica basica de paginacion y los algoritmos de reemplazo no ancanzan para lograr un buen rendimiento
+Conocer la mecánica básica de paginación y los algoritmos de reemplazo no alcanza para lograr un buen rendimiento.
 
 ### 4.1 Ámbito de reemplazo
 
 Además del algoritmo seleccionado (como LRU o Reloj), el sistema operativo debe considerar diversas políticas y tipos de páginas al gestionar el reemplazo de memoria:
 
-* **Local:** Asigna efectivamente una fraccion de memoria a cada proceso. Si si conjunto de trabajo crece, puede caer en *trashing* aunque haya frames libres; si se achica, desperdicia memoria.
+* **Local:** Asigna efectivamente una fracción de memoria a cada proceso. Si su conjunto de trabajo crece, puede caer en *thrashing* aunque haya frames libres; si se achica, desperdicia memoria.
 
-* **Global:** Asinga marcos de pagina dinamicamente entre los procesos ejeuctables y suele rendir mejor, especialmente si el conjunto de trabajo varia mucho. Sin embargo requiere de un mecanismo para decidir cuantos frames dar a cada proceso.
+* **Global:** Asigna marcos de página dinámicamente entre los procesos ejecutables y suele rendir mejor, especialmente si el conjunto de trabajo varía mucho. Sin embargo requiere de un mecanismo para decidir cuantos frames dar a cada proceso.
 
 ### 4.2 Thrashing
 
@@ -343,19 +343,19 @@ Esta es una historia posible. Podríamos cambiar el orden de las escrituras de 1
 
 ### 4.4 Control de carga
 
-Si la suma de los conjuntos de trabajos de paginas de todos los procesos supera la **RAM** fisica, el sistema cae en *trashing*, existen tres enfoques para aliviar la carga:
+Si la suma de los conjuntos de trabajos de páginas de todos los procesos supera la **RAM** física, el sistema cae en *thrashing*, existen tres enfoques para aliviar la carga:
 
-1. **OOM Killer (Out of Memory killer):** El **SO** se encarga de asignar un puntaje de "*maldad*" a los procesos y mata a la victima con mas puntaje, es una solucion drastica.
+1. **OOM Killer (Out of Memory killer):** El **SO** se encarga de asignar un puntaje de "*maldad*" a los procesos y mata a la víctima con más puntaje, es una solución drástica.
 
-2. **Swapping:** Solucion mas amable, consiste en bajar procesos enteros a almacenamiento no volatil y repartir sus pages frames entre los procesos restantes hasta frenar el *trahsing*.
+2. **Swapping:** Solución más amable, consiste en bajar procesos enteros a almacenamiento no volátil y repartir sus pages frames entre los procesos restantes hasta frenar el *thrashing*.
 
-3. **Duduplicacion (Same Page Merging):** El **SO** escanea periodicamente la memoria buscando paginas con contenido identico, elimina los duplicados y hacer que las page table apunte al mismo frame fisico en modo **CoW**.
+3. **Deduplicación (Same Page Merging):** El **SO** escanea periódicamente la memoria buscando páginas con contenido idéntico, elimina los duplicados y hacer que las page table apunte al mismo frame físico en modo **CoW**.
 
-### 4.5 Politica de limpieza
+### 4.5 Política de limpieza
 
-Los algoritmos de reemplazo funcionan mejor si hay una reserva de marcos de pagina libres y limpios disponibles ante un page fault.
+Los algoritmos de reemplazo funcionan mejor si hay una reserva de marcos de página libres y limpios disponibles ante un page fault.
 
-Para lograrlo, los sistemas utilizan un procesos en segundo plano llamado **paging deamon**, que se despierta periodicamente y, su hay pocos frames libres, desaloja paginas escribiendo a disco las que esten dirty (manteniendo su contenido en cache por si vuelven a pedirla antes de sobreescribir el frame).
+Para lograrlo, los sistemas utilizan un proceso en segundo plano llamado **paging daemon**, que se despierta periódicamente y, su hay pocos frames libres, desaloja páginas escribiendo a disco las que estén dirty (manteniendo su contenido en caché por si vuelven a pedirla antes de sobreescribir el frame).
 
 ---
 
@@ -434,12 +434,12 @@ En arquitecturas como Intel x86/Pentium, el esquema de segmentación utiliza est
 
 ## 7. API de administración de memoria en POSIX / C
 
-En está sección vamos a analizar como se administra la memoria en sistemas **POSIX**, vamos a empezar por el **heap**:
+En esta sección vamos a analizar cómo se administra la memoria en sistemas **POSIX**, vamos a empezar por el **heap**:
 
-En está estructura tenemos maneras de administrar memoria de manera portable y no portable:
+En esta estructura tenemos maneras de administrar memoria de manera portable y no portable:
 
 - **No portable:**
-  Aqui tenemos dos funciones que vienen incluidas en `unistd.h` las cuales son:
+  Aquí tenemos dos funciones que vienen incluidas en `unistd.h` las cuales son:
 
   - `int brk(void* ptr)`
 
@@ -447,7 +447,7 @@ En está estructura tenemos maneras de administrar memoria de manera portable y 
 
 - **Portable:**
 
-  Por otro lado aca tenemos las funciones que son parte de la `libc` que son las siguientes:
+  Por otro lado acá tenemos las funciones que son parte de la `libc` que son las siguientes:
   
   - `void* malloc(size_t size);`
 
@@ -457,13 +457,13 @@ En está estructura tenemos maneras de administrar memoria de manera portable y 
 
   - `void* realloc(void* ptr, size_t size)`
 
-Por otro lado tenemos formas de administrar el stack, son usadas tipicamente por el compilador como por ejemplo **gcc** (GNU C COMPILER) la funcion viene incluida en **alloca.h** y se administra mediante la función `void* alloca(size_t size);`
+Por otro lado tenemos formas de administrar el stack, son usadas típicamente por el compilador como por ejemplo **gcc** (GNU C COMPILER) la función viene incluida en **alloca.h** y se administra mediante la función `void* alloca(size_t size);`
 
-Por ultimo tenemos lo que se conoce como **File Mapping** que consiste basicmanete en mapear un archivo directamente a memoria.
+Por último, tenemos lo que se conoce como **File Mapping** que consiste básicamente en mapear un archivo directamente a memoria.
 
-Su uso tipico es para segmentos de programa, bibliotecas compartidas, etc.
+Su uso típico es para segmentos de programa, bibliotecas compartidas, etc.
 
-Para poder operar de esta maneara tenemos las funciones:
+Para poder operar de esta manera tenemos las funciones:
 
 - `void* mmap(void* addr, size_t length, int prot, int flags, int fd, off_t offset)`.
 

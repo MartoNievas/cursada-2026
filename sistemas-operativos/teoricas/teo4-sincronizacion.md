@@ -8,11 +8,11 @@
 
 ### 1.1 Motivación
 
-Los procesos con frecuencia requieren sincronizarse y comunicarse con otros procesos, en la teorica 2 vimos todo lo relacionado con [IPC](teo2-ipc.md), en esta vamos a explorar todo lo relacionado con sincronizacion entre procesos. Dos problemas que buscamos atacar son:
+Los procesos con frecuencia requieren sincronizarse y comunicarse con otros procesos, en la teórica 2 vimos todo lo relacionado con [IPC](teo2-ipc.md), en esta vamos a explorar todo lo relacionado con sincronización entre procesos. Dos problemas que buscamos atacar son:
 
-* Que dos procesos o threads no se interpongan el el camino del otro; por ejemplo, dos threads en un sistema de reserva de aerolineas intentando tomar el utlimo asiento disponible.
+* Que dos procesos o threads no se interpongan en el camino del otro; por ejemplo, dos threads en un sistema de reserva de aerolíneas intentando tomar el último asiento disponible.
 
-* Mantener la secuencia de ejecucion correcta cuando existen dependencias entre threads o procesos, por ejemplo si el thread A imprime los datos que produce el thread B este primero debe quedarse bloqueado hasta que B produzca.
+* Mantener la secuencia de ejecución correcta cuando existen dependencias entre threads o procesos, por ejemplo si el thread A imprime los datos que produce el thread B este primero debe quedarse bloqueado hasta que B produzca.
 
 Las principales motivaciones para estudiar la sincronización entre procesos son:
 
@@ -83,7 +83,7 @@ while(true) {
 }
 ```
 
-### 1.5 Requisitos de una solucion
+### 1.5 Requisitos de una solución
 
 La solución debe funcionar sin depender de la velocidad relativa de los procesos ni de la cantidad de CPU. Además, debe ofrecer tres garantías:
 
@@ -97,7 +97,7 @@ La solución debe funcionar sin depender de la velocidad relativa de los proceso
 
 ## 2. Exclusión mutua con espera activa
 
-En esta seccion vamos a analizar varias propuestas para lograr la exclusion mutua, de modo que mientras un proceso esta ocupado actualizando memoria compartida en su seccion critica, ningun otro proceso entre en la misma y cause problemas.
+En esta sección vamos a analizar varias propuestas para lograr la exclusión mutua, de modo que mientras un proceso está ocupado actualizando memoria compartida en su sección crítica, ningún otro proceso entre en la misma y cause problemas.
 
 ### 2.1 Interrupciones, kernels y locks
 
@@ -440,15 +440,15 @@ Si el driver inicia una operación asíncrona, hay que distinguir **reservar el 
 
 ### 5.1 Monitor
 
-Aunque semaforos y mutexes resuelven la sincronizacion, programar con ellos es muy propenso a errores. Por ejemplo si en el problema de productor-consumidor se invierten por accidente el orden de los dos `wait` en el productor, y el buffer esta lleno, el productor se bloquea reteniendo el `mutex` en `0`.
+Aunque semáforos y mutexes resuelven la sincronización, programar con ellos es muy propenso a errores. Por ejemplo si en el problema de productor-consumidor se invierten por accidente el orden de los dos `wait` en el productor, y el buffer está lleno, el productor se bloquea reteniendo el `mutex` en `0`.
 
-Aqui para facilitar la escritura de programas concurrentes correctos se propuso una primitiva de sinconirzacion de mas alto nivel llamada **monitor** el cual nos permite:
+Aquí para facilitar la escritura de programas concurrentes correctos se propuso una primitiva de sincronización de más alto nivel llamada **monitor** el cual nos permite:
 
-* **Encapsulamiento:** Es una coleccion de procedimientos, variables y estrcutruas de datos agrupados en un modulo. Los procesos pueden invocar los procedimientos del monitor, pero no puede acceder directamente a sus estructruas internas desde fuera.
+* **Encapsulamiento:** Es una colección de procedimientos, variables y estructuras de datos agrupados en un módulo. Los procesos pueden invocar los procedimientos del monitor, pero no puede acceder directamente a sus estructuras internas desde fuera.
 
-* **Exclusion mutua garantizada por el compilador:** Solo un proceso a la vez puede estar activo dentro de un monitor. Al ser un constructo del propio lenguaje es el compilador quien inserta automaticamente el mecanismo de exclusion mutua.
+* **Exclusión mutua garantizada por el compilador:** Solo un proceso a la vez puede estar activo dentro de un monitor. Al ser un constructo del propio lenguaje es el compilador quien inserta automáticamente el mecanismo de exclusión mutua.
 
-Con estas propiedades basta colocar todas las secciones criticas dentro de procedimientos del monitor.
+Con estas propiedades basta colocar todas las secciones críticas dentro de procedimientos del monitor.
 
 Pseudodeclaración de un monitor:
 
@@ -477,11 +477,11 @@ Sin embargo como todo tienen limitaciones y son las siguientes:
 
 * **Dependencia del lenguaje:** Como requieren soporte del compilador, lenguajes como C o C++ no los tiene de forma nativa.
 
-* **Requieren memoria compartida:** Tanto los monitores como los semaforos estan diseniados para sistemas con memoria compartida. No sirven para sistemas distribuidos donde las maquinas tiene memoria privada y se comunican por red.
+* **Requieren memoria compartida:** Tanto los monitores como los semáforos están diseñados para sistemas con memoria compartida. No sirven para sistemas distribuidos donde las máquinas tienen memoria privada y se comunican por red.
 
 ### 5.2 Variables de condición dentro de un Monitor
 
-Como la exclusion mutua por si sola no alcanza, los monitores incorporan **variables de condicion**.
+Como la exclusión mutua por si sola no alcanza, los monitores incorporan **variables de condición**.
 
 Una **variable de condición** permite que un proceso espere dentro de un monitor a que se cumpla una condición sobre el estado compartido. Por ejemplo, un proceso puede esperar a que un recurso quede libre. La condición se comprueba en el código del monitor y la variable de condición mantiene la espera.
 

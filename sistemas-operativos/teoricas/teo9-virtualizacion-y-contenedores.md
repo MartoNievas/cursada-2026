@@ -141,7 +141,7 @@ Linux provee los siguientes namespaces:
 * **NET:** red (interfaces, rutas, iptables)
 * **MNT:** aísla la vista de los puntos de montaje del sistema de archivos.
 * **UTS:** nombre del sistema
-* **IPC:** distintos mecanimos de [IPC](teo2-ipc.md).
+* **IPC:** distintos mecanismos de [IPC](teo2-ipc.md).
 * **USER:** privilegios y UID/GID
 * **TIME:** permite aplicar desfases a los relojes `CLOCK_MONOTONIC` y `CLOCK_BOOTTIME` sin modificar la hora del sistema (`CLOCK_REALTIME`).
 
@@ -152,7 +152,7 @@ Un **cgroup (Control Group)** es un mecanismo del kernel de Linux que permite ag
 Los cgroups permiten administrar lo siguientes recursos:
 
 * **CPU:** limitar el tiempo de procesamiento y establecer prioridades relativas.
-* **Memoria:** establecer limites de consumo de **RAM**.
+* **Memoria:** establecer límites de consumo de **RAM**.
 * **E/S de disco:** limitar la velocidad de lectura y escritura
 * **Red:** controlar parcialmente el consumo de recursos de red mediante mecanismos complementarios.
 
@@ -169,36 +169,36 @@ En los contenedores se utiliza lo que se conoce como **Layered FS** son sistemas
 Las ventajas que tiene son:
 
 * Mayor eficiencia
-* Reutilizacion
+* Reutilización
 * Mejorar el almacenamiento
 
-Es la base las tecnologias **OverlayFS**, **UnionFS**, **AUFS**.
+Es la base las tecnologías **OverlayFS**, **UnionFS**, **AUFS**.
 
-Es el file system que utiliza **Dokcer** es su arquitectura de almacenamiento, cada imagen del mismo se construye en capas: base, dependencias, app, configuraciones.
+Es el file system que utiliza **Docker** en su arquitectura de almacenamiento, cada imagen del mismo se construye en capas: base, dependencias, app, configuraciones.
 
 Los contenedores escriben en una capa superior temporal, esto permite:
 
 * Ahorrar de espacio
-* Rapida creacion de contenedores
+* Rápida creación de contenedores
 * Compartir capas comunes entre contenedores
 
-**Que es una imagen de Dokcer?**
+**¿Qué es una imagen de Docker?**
 
-Una imagen de **Docker** es una plantilla inmutable usuada para crear contenedores, las mimas contienen todo lo necesario para ejecutar una aplicacion: codigo, dependencias, herramientas, bibliotecas y configuracion.
+Una imagen de **Docker** es una plantilla inmutable usada para crear contenedores. Contiene todo lo necesario para ejecutar una aplicación: código, dependencias, herramientas, bibliotecas y configuración.
 
-**Que es el estandar OCI?**
+**¿Qué es el estándar OCI?**
 
-Es un estandar abierto para contenedores, sus siglas vienen de **Open Container Initiative**, es promovido por la **Linux Fundation**, la misma define dos especificaciones principales
+Es un estándar abierto para contenedores. Sus siglas vienen de **Open Container Initiative**. La **Linux Foundation** lo promueve. Hay dos especificaciones principales.
 
-* **OCI Image Spec:** Es el formato estandar de las imagenes de contenedores.
+* **OCI Image Spec:** Es el formato estándar de las imágenes de contenedores.
 
-* **OCI Runtime Spec:** Define el formato del comportamiento estander del runtime.
+* **OCI Runtime Spec:** Define el formato del comportamiento estándar del runtime.
 
 ### 2.6 Aislamiento y seguridad
 
-Como dijimos antes, los contenedores **comparten el kernel del anfitrion**; no ejecutan un kernel propio, por eso utilizan los namespaces para aislar la vision de recursos y cgroups permiten contabilizar y limitar consumo.
+Como dijimos antes, los contenedores **comparten el kernel del anfitrión**; no ejecutan un kernel propio, por eso utilizan los namespaces para aislar la visión de recursos y los cgroups permiten contabilizar y limitar el consumo.
 
-Utilizando las **Capabilities**, **seccomp** y **SELinux/AppArmor** reducimos los privilegios y accesos disponibles. El aislamiento depende del kernel y de la configuiracion, tener en cuenta que un contenedor privilegiado ampliar la superficie de ataque, si existe una vulnerabilidad del kernel puede permitir un **container escape** y afectar al anfitrion.
+Utilizando las **Capabilities**, **seccomp** y **SELinux/AppArmor** reducimos los privilegios y accesos disponibles. El aislamiento depende del kernel y de la configuración. Hay que tener en cuenta que un contenedor privilegiado amplía la superficie de ataque. Una vulnerabilidad del kernel puede permitir un **container escape** y afectar al anfitrión.
 
 ### 2.7 Ejercicio de final sobre aislamiento y privilegios
 

@@ -72,7 +72,7 @@ El algoritmo de *scheduling* puede ser **no apropiativo (Non-preemptive)** o **a
 
 **Ventajas frente a preemptive:** Es muy simple de implementar. No requiere una interrupción de reloj, por lo que puede funcionar en sistemas más simples.
 
-**Desventajas frente a preemptive:** Un proceso puede ocupar la CPU durante mucho tiempo si sigue ejecutándose sin bloquearse ni cederla a esto se lo conoce como **efecto convoy** tipico del algoritmo de **FCFS** (explicado mas adelante).
+**Desventajas frente a preemptive:** Un proceso puede ocupar la CPU durante mucho tiempo si sigue ejecutándose sin bloquearse ni cederla a esto se lo conoce como **efecto convoy** típico del algoritmo de **FCFS** (explicado más adelante).
 
 **Scheduling apropiativo (Preemptive):** Un algoritmo *preemptive* elige un proceso y lo deja ejecutarse por un máximo de algún tiempo fijo. Si todavía se está ejecutando al final del intervalo, es suspendido y el *scheduler* elige otro proceso para ejecutar. Para implementar esta opción, se requiere que el sistema tenga reloj, ya que precisamos de su interrupción para devolver el control al scheduler al final del intervalo.
 
@@ -84,13 +84,13 @@ El algoritmo de *scheduling* puede ser **no apropiativo (Non-preemptive)** o **a
 
 ### 1.5 Objetivos generales de la planificación
 
-El diseño de un algoritmo de *scheduling* parte de los objetivos que debe cumplir. La **equidad**, el **cumplimiento de la política** y el **balance** son objetivos comunes a todos los entornos. En general cada categoria de algoritmos de *scheduling* tiene objetivos particulares, pero estos en particular son deseables es todos los escenarios.
+El diseño de un algoritmo de *scheduling* parte de los objetivos que debe cumplir. La **equidad**, el **cumplimiento de la política** y el **balance** son objetivos comunes a todos los entornos. En general cada categoría de algoritmos de *scheduling* tiene objetivos particulares, pero estos en particular son deseables es todos los escenarios.
 
 - **Equidad (*fairness*).** Dar un servicio comparable a procesos equivalentes. La política puede dar un trato distinto a categorías con necesidades diferentes.
 - **Cumplimiento de la política (*policy enforcement*).** Aplicar las reglas de planificación que establece el sistema. Por ejemplo, si el control de seguridad tiene prioridad sobre el cálculo de nóminas, el planificador debe respetarla aunque se retrase el cálculo.
 - **Balance.** Mantener ocupados los recursos del sistema cuando hay trabajo disponible. Por ejemplo, la CPU puede ejecutar otro proceso mientras un dispositivo completa una operación de E/S.
 
-Otro objetivo general es mantener ocupados todas las partes del sistema cuando sea posible, ya que esto implica que se realice mas trabajo por segundo
+Otro objetivo general es mantener ocupados todas las partes del sistema cuando sea posible, ya que esto implica que se realice más trabajo por segundo
 
 ---
 
@@ -104,18 +104,18 @@ En un sistema por lotes (*batch*), los trabajos se envían para que se ejecuten 
 - **Tiempo de retorno (*turnaround time*).** Minimizar el tiempo transcurrido entre el envío de un trabajo al sistema y su finalización. Incluye la espera en cola, el tiempo de CPU y los períodos de bloqueo.
 - **Utilización de la CPU.** Reducir el tiempo que la CPU permanece ociosa. Por ejemplo, mientras un trabajo espera una operación de E/S, la CPU puede ejecutar otro.
 
-Estos objetivos pueden entrar en contradiccion. Dar preferencia a los trabajos cortos puede aumentar la cantidad de trabajos completados en una hora. Si siguen llegando trabajos cortos, los largos pueden acumular mucha espera y tener un tiempo de retorno alto.
+Estos objetivos pueden entrar en contradicción. Dar preferencia a los trabajos cortos puede aumentar la cantidad de trabajos completados en una hora. Si siguen llegando trabajos cortos, los largos pueden acumular mucha espera y tener un tiempo de retorno alto.
 
 ### 2.1 FCFS — First Come, First Served (FIFO)
 
-Es probablemente el algoritmo mas simple, la idea del algoritmo es que a los procesos se les asigna **CPU** en el orden en que la solicitan. Consta de una sola cola de procesos en estado **ready**, cuando ingresa el primer proceso a la cola se le asigna **CPU** y se le permite ejecutarse todo lo que quiera, a medida que llegan otro procesos se colocan al final de la cola.
-Cuando un proceso se bloquea se continua con el siguiente en la fila, una vez que esta pasa nuevamente a **ready** se coloca al final de la fila.
+Es probablemente el algoritmo más simple, la idea del algoritmo es que a los procesos se les asigna **CPU** en el orden en que la solicitan. Consta de una sola cola de procesos en estado **ready**, cuando ingresa el primer proceso a la cola se le asigna **CPU** y se le permite ejecutarse todo lo que quiera, a medida que llegan otro procesos se colocan al final de la cola.
+Cuando un proceso se bloquea se continúa con el siguiente en la fila, una vez que esta pasa nuevamente a **ready** se coloca al final de la fila.
 
 **Fortalezas:** 
-  - Facil de entender y de ser implementado.
-  - Tambien es justo en el sentido de que el que llega antes se ejecuta primero.
+  - Fácil de entender y de ser implementado.
+  - También es justo en el sentido de que el que llega antes se ejecuta primero.
 
-**Debilidades:** No todo podia ser color de rosas ¿no?
+**Debilidades:** No todo podía ser color de rosas, ¿no?
   - Sufre que lo que denominamos el **efecto convoy** el cual consiste en que uno o varios procesos largos hacen esperar al resto de los procesos en la cola de listos.
 
 ---
@@ -212,7 +212,7 @@ Notemos dos cosas del algoritmo:
 
 SRTF es la variante con desalojo de SJF. Elige el proceso con menos tiempo de CPU restante en su ráfaga. Si pasa a **ready** un proceso cuya ráfaga es más corta que lo que le queda al proceso en ejecución, el scheduler desaloja al actual y ejecuta el nuevo.
 
-Aqui tambien debemos conocer de antemano el tiempo de las rafagas de **CPU** de los procesos, pero este algoritmo soluciona el problema de que todos los procesos deban estar en la cola de ready para que sea optimo al permitir el desalojo siempre se ejecuta el que menos tiempo restante tiene.
+Aquí también debemos conocer de antemano el tiempo de las ráfagas de **CPU** de los procesos, pero este algoritmo soluciona el problema de que todos los procesos deban estar en la cola de ready para que sea óptimo al permitir el desalojo siempre se ejecuta el que menos tiempo restante tiene.
 
 **Ejemplo SRTF**
 
@@ -425,9 +425,9 @@ Todos llegan en t=0. Orden de ejecución por prioridad: P2(1) → P5(2) → P1(3
 
 El algoritmo surge para reducir el costo de los cambios de proceso en **CTSS** sin empeorar el tiempo de respuesta de los procesos interactivos. Como solo podía mantener un proceso de usuario en memoria, cambiar de proceso implicaba hacer *swapping* a disco. Para reducir la frecuencia de esos cambios, CTSS daba turnos más largos a los procesos que consumían toda su cuota de CPU y mantenía turnos cortos en las colas de mayor prioridad.
 
-**Problema:** el algoritmo tiene un potencial problema el cual es **starvation** que consiste en que constantemente lleguen procesos de maxima prioridad y deje si **CPU** a los procesos de menor prioridad
+**Problema:** el algoritmo tiene un potencial problema el cual es **starvation** que consiste en que constantemente lleguen procesos de máxima prioridad y deje si **CPU** a los procesos de menor prioridad
 
-**Solucion:** la solucion al problema planteado anteriormente se conoce como **aging** que consiste en subir de prioridad a los procesos que mas tiempo llevan en la cola de **ready** para evitar que se queden sin **CPU**
+**Solución:** la solución al problema planteado anteriormente se conoce como **aging** que consiste en subir de prioridad a los procesos que más tiempo llevan en la cola de **ready** para evitar que se queden sin **CPU**
 
 **Ejemplo clásico:** colas con 1, 2, 4, 8 quanta c/u.
 
@@ -563,7 +563,7 @@ Una forma de resolverlo es separar el **mecanismo de scheduling** de la **polít
 
 ## 6. Temas complementarios
 
-### 6.1 Schduling en multiprocesadores (SMP)
+### 6.1 Scheduling en multiprocesadores (SMP)
 
 En sistemas con múltiples CPUs, el scheduling es un problema diferente.
 
@@ -578,7 +578,7 @@ En sistemas con múltiples CPUs, el scheduling es un problema diferente.
 - **Afinidad blanda:** se intenta, pero puede migrar si es necesario
 
 **Balanceo de carga:**
-- **Push migration:** un proceso periodicamente verifica la carga y *empuja* procesos desde CPUs sobrecargadas a CPUs ociosas
+- **Push migration:** un proceso periódicamente verifica la carga y *empuja* procesos desde CPUs sobrecargadas a CPUs ociosas
 - **Pull migration:** una CPU ociosa *jala* un proceso de una CPU ocupada
 
 ### 6.2 NUMA — Non-Uniform Memory Access
@@ -651,7 +651,7 @@ Si un proceso lanza muchos procesos hijos, ¿cuentan como parte de la cuota del 
 
 **Procesos CPU-intensivos**
 
-Si un proceso consume mucha CPU, ¿lo prioritizo (tiene trabajo) o lo castigo (está abusando del sistema)? Tal vez haya usuarios hostiles intentando hacer un ataque de denegación de servicio.
+Si un proceso consume mucha CPU, ¿lo priorizo (tiene trabajo) o lo castigo (está abusando del sistema)? Tal vez haya usuarios hostiles intentando hacer un ataque de denegación de servicio.
 
 **Heurísticas útiles**
 

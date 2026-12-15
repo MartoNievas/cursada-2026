@@ -9,9 +9,9 @@
 
 ### 1.1 ¿Qué es IPC y para qué sirve?
 
-- **Compartir información:** múltiples procesos acceden o intercambian datos, dado que varias aplicaciones pueden estar interesadas en la misma pieza de informacion debemos proporcionar un entorno que permita el acceso concurrente a dicha informacion.
+- **Compartir información:** múltiples procesos acceden o intercambian datos, dado que varias aplicaciones pueden estar interesadas en la misma pieza de información debemos proporcionar un entorno que permita el acceso concurrente a dicha información.
 
-- **Mejorar la velocidad de procesamiento:** dividir trabajo en subprocesos paralelos, cada una de estas se ejecutar en paralelo con las demas. Esta aceleracion solo puede lograrse si la computadora tiene multiples **CPUs**.
+- **Mejorar la velocidad de procesamiento:** dividir el trabajo en subprocesos que se ejecutan en paralelo. Esta aceleración solo puede lograrse si la computadora tiene múltiples **CPUs**.
 
 - **Modularizar:** Es posible que queramos construir el sistema de manera modular, dividiendo las funciones del sistema en procesos o threads separados (como hace Chrome).
 
@@ -207,7 +207,7 @@ En Unix, los pipes y los sockets se manejan mediante descriptores de archivo. Lo
 
 #### 3.2.1 La interfaz de Unix
 
-Una facilidad del mecanismo de pasos de mensajes es que proporciona al menos dos operaciones primitivas `send(message)` y `receive(message)` en el caso particular de sistemas Unix se aprovecha una de las ideas mas elegantes la cual es que **todo se modela como un archivo**:
+Una facilidad del mecanismo de pasos de mensajes es que proporciona al menos dos operaciones primitivas `send(message)` y `receive(message)` en el caso particular de sistemas Unix se aprovecha una de las ideas más elegantes la cual es que **todo se modela como un archivo**:
 
 - El teclado → `/dev/stdin` (fd=0)
 - La pantalla → `/dev/stdout` (fd=1)

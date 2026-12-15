@@ -5,15 +5,15 @@
 
 ## 1. Arquitectura de entrada/salida
 
-### 1.1 Categorias de dispositivos
+### 1.1 Categorías de dispositivos
 
-Los dispositivos E/S pueden dividirse en dos grandes categorias:
+Los dispositivos E/S pueden dividirse en dos grandes categorías:
 
-1. **Block devices:** son aquellos que almacenan informacion en bloques de tamanio fijo, cada uno con su propia direccion, todas las transferencias se realizan en unidades de uno o mas bloques enteros. La propiedad esencial es que es posible escribir o leer cada bloque de manera independiente, el ejemplo de block device mas conocido son los discos SSD o rigidos.
+1. **Block devices:** son aquellos que almacenan información en bloques de tamaño fijo, cada uno con su propia dirección, todas las transferencias se realizan en unidades de uno o más bloques enteros. La propiedad esencial es que es posible escribir o leer cada bloque de manera independiente, el ejemplo de block device más conocido son los discos SSD o rígidos.
 
-2. **Character device:** estos aceptan o entregan un stream de caracteres, sin tener en cuenta ninguna estructura de bloques. No es direccionable y no tiene una operacion `seek`, un buen ejemplo de estos son las impresoras, interfaces de red, etc.
+2. **Character device:** estos aceptan o entregan un stream de caracteres, sin tener en cuenta ninguna estructura de bloques. No es direccionable y no tiene una operación `seek`, un buen ejemplo de estos son las impresoras, interfaces de red, etc.
 
-Este esquema de clasificacion no es perfecto, por ejemplo los relojes no encajan en ninguna de las dos categorias, ya que no son direccionables por bloques y tampoco generan ni aceptan un flujo de caracteres.
+Este esquema de clasificación no es perfecto, por ejemplo los relojes no encajan en ninguna de las dos categorías, ya que no son direccionables por bloques y tampoco generan ni aceptan un flujo de caracteres.
 
 
 ### 1.2 Drivers y controladores
@@ -48,10 +48,10 @@ El software en este nivel tiene una interfaz simple: consiste en procedimientos/
 
 El kernel cuenta con el siguiente subsistema de E/S:
 *   **Scheduling:** Administra y reordena la cola de solicitudes de E/S para optimizar el rendimiento y minimizar los tiempos de acceso al hardware.
-*   **Buffering:** es la tecnica de colocar los datos en un output buffer por adelantado para desacoplar la tada a la cual el buffer se llena de la tasa a la cual se vacia, con el fin de evitar buffer underruns.
-*   **Caching:** tecnica que consiste en guardar copias de los datos en memoria mas rapida, para evitar tener que acceder a dispositivos mas lentos.
+*   **Buffering:** es la técnica de colocar los datos en un output buffer por adelantado para desacoplar la tasa a la cual el buffer se llena de la tasa a la cual se vacía, con el fin de evitar buffer underruns.
+*   **Caching:** técnica que consiste en guardar copias de los datos en memoria más rápida, para evitar tener que acceder a dispositivos más lentos.
 *   **Spooling:** Un *spool* es un buffer que mantiene los datos enviados a un dispositivo que no acepta envíos intercalados, sino solo solicitudes completas. Es decir, si alguien está esperando un dato, no se puede hacer otra solicitud hasta que se complete esa entrega. Se usa típicamente para el servicio de impresión: mantiene una cola de archivos enviados que se atienden de a uno a la vez.
-*   **Manejo de errores:** en general los errores deberian manejarse tan cerca del hardware como se puede, en muchos casos la recuperacion de errores se realiza de manera transparente, se debe informar a las capas superiores solo si las capas inferiores no pueden lidiar con el error.
+*   **Manejo de errores:** en general los errores deberían manejarse tan cerca del hardware como se puede, en muchos casos la recuperación de errores se realiza de manera transparente, se debe informar a las capas superiores solo si las capas inferiores no pueden lidiar con el error.
 
 ---
 
@@ -88,16 +88,16 @@ Es el método más simple de implementar; la jerarquía de control recae totalme
 *   **Implementación:** Utiliza un registro de estado para determinar si el periférico tiene datos listos o si ha finalizado una tarea.
 *   **Carga de CPU:** Al ser una "espera activa", el procesador desperdicia ciclos de reloj preguntando constantemente si el dispositivo está listo, lo que puede ser ineficiente si el hardware es lento.
 
-Este metodo puede resultar conveniente cuando el evento que se espera es periodico y se resuelve de manera casi inmediata, y tambien en sistemas embebidos donde la **CPU** no tiene otras tareas que realizar.
+Este método puede resultar conveniente cuando el evento que se espera es periódico y se resuelve de manera casi inmediata, y también en sistemas embebidos donde la **CPU** no tiene otras tareas que realizar.
 
 ### 3.2 Interrupciones (Manejo por Eventos)
 
 El flujo de trabajo es inverso: el dispositivo es quien notifica a la CPU cuando ocurre un evento relevante.
-*   **Mecánica:** El controller envía la señal de finalización o notifica cuando necesita atención de la **CPU**, esta senial es atendida por el **interrupt controller** en la motherboard. Esto permite que la CPU realice otras tareas mientras el hardware trabaja en segundo plano.
+*   **Mecánica:** El controller envía la señal de finalización o notifica cuando necesita atención de la **CPU**, esta señal es atendida por el **interrupt controller** en la motherboard. Esto permite que la CPU realice otras tareas mientras el hardware trabaja en segundo plano.
 *   **Implementación:** El SO utiliza **handlers** o rutinas de software específicas (ISR - *Interrupt Service Routines*) para manejar cada tipo de interrupción de forma aislada.
 *   **Eficiencia:** Es el mecanismo base para la multitarea moderna, ya que libera al procesador de la vigilancia constante del hardware, permitiendo una mejor gestión de los recursos del sistema.
 
-Este metodo puede no ser conveniente cuando el evento se dispara de manera muy frecuente y tiene un tiempo de duracion muy corto, debido a que el overhead de guardar el contexto para atender la interrupcion resulta mas caro que tener espera activa.
+Este método puede no ser conveniente cuando el evento se dispara de manera muy frecuente y tiene un tiempo de duración muy corto, debido a que el overhead de guardar el contexto para atender la interrupción resulta más caro que tener espera activa.
 
 | Característica | Polling | Interrupciones |
 | ------ | ------ | ------ |
