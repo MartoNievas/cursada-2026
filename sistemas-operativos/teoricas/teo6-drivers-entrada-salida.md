@@ -3,7 +3,38 @@
 
 ---
 
+## Índice de temas
+
+- [1. Arquitectura de entrada/salida](#tema-1)
+  - [1.1 Categorías de dispositivos](#tema-2)
+  - [1.2 Drivers y controladores](#tema-3)
+  - [1.3 Capas de software de E/S](#tema-4)
+  - [1.4 Software a nivel de usuario](#tema-5)
+  - [1.5 Subsistema de E/S del kernel](#tema-6)
+- [2. E/S síncrona y asíncrona](#tema-7)
+  - [2.1 E/S Síncrona](#tema-8)
+  - [2.2 E/S Asíncrona](#tema-9)
+- [3. Polling, interrupciones y DMA](#tema-10)
+  - [3.1 Polling (Espera Activa)](#tema-11)
+  - [3.2 Interrupciones (Manejo por Eventos)](#tema-12)
+  - [3.3 Handlers de interrupciones](#tema-13)
+  - [3.4 Acceso directo a memoria (DMA)](#tema-14)
+- [4. Implementación de drivers](#tema-15)
+  - [4.1 Funciones del driver](#tema-16)
+  - [4.2 API del driver y servicios del kernel](#tema-17)
+  - [4.3 Consideraciones de implementación](#tema-18)
+- [5. E/S de almacenamiento](#tema-19)
+  - [5.1 Planificación de disco](#tema-20)
+  - [5.2 Redundancia de almacenamiento (RAID)](#tema-21)
+- [Resumen](#tema-22)
+
+---
+
+<a id="tema-1"></a>
+
 ## 1. Arquitectura de entrada/salida
+
+<a id="tema-2"></a>
 
 ### 1.1 Categorías de dispositivos
 
@@ -16,6 +47,8 @@ Los dispositivos E/S pueden dividirse en dos grandes categorías:
 Este esquema de clasificación no es perfecto, por ejemplo los relojes no encajan en ninguna de las dos categorías, ya que no son direccionables por bloques y tampoco generan ni aceptan un flujo de caracteres.
 
 
+<a id="tema-3"></a>
+
 ### 1.2 Drivers y controladores
 
 Dos definiciones importantes:
@@ -26,6 +59,8 @@ A continuación, una representación gráfica de cómo se conectan ambas capas y
 <p align="center">
 <img src="https://github.com/user-attachments/assets/6e06ec3d-bbfe-4155-ab0c-ff0970a9e607" alt="Representación de comunicación entre Controllers y Drivers">
 </p>
+
+<a id="tema-4"></a>
 
 ### 1.3 Capas de software de E/S
 
@@ -40,9 +75,13 @@ El software de E/S se organiza en capas para abstraer la complejidad del hardwar
 | **Kernel (Driver)** | Gestionar el hardware específico y manejar interrupciones. |
 | **Hardware** | Ejecutar físicamente la operación de E/S. |
 
+<a id="tema-5"></a>
+
 ### 1.4 Software a nivel de usuario
 
 El software en este nivel tiene una interfaz simple: consiste en procedimientos/funciones alojadas en bibliotecas que residen en el espacio del usuario.
+
+<a id="tema-6"></a>
 
 ### 1.5 Subsistema de E/S del kernel
 
@@ -55,11 +94,15 @@ El kernel cuenta con el siguiente subsistema de E/S:
 
 ---
 
+<a id="tema-7"></a>
+
 ## 2. E/S síncrona y asíncrona
 
 La entrada/salida de un **SO** puede funcionar de dos maneras:
 *   **Síncrona:** La ejecución de la **CPU** que solicita la E/S espera a que esta se complete.
 *   **Asíncrona:** Cada E/S procede concurrentemente con la ejecución de la **CPU** que la solicita.
+
+<a id="tema-8"></a>
 
 ### 2.1 E/S Síncrona
 
@@ -67,6 +110,8 @@ El proceso solicita una operación de E/S y se **bloquea**: el control no vuelve
 *   **Flujo:** El proceso realiza una llamada al sistema → el kernel pone el proceso en estado de espera (*waiting*) → el dispositivo realiza la tarea → una interrupción despierta al proceso.
 *   **Ventaja:** Muy sencillo de programar, ya que el código sigue un orden lineal y predecible.
 *   **Desventaja:** La **CPU** "pierde" tiempo que podría usar en otras tareas, ya que queda bloqueada esperando al hardware.
+
+<a id="tema-9"></a>
 
 ### 2.2 E/S Asíncrona
 
@@ -77,9 +122,13 @@ El proceso solicita la E/S y **continúa su ejecución inmediatamente**, sin esp
 
 ---
 
+<a id="tema-10"></a>
+
 ## 3. Polling, interrupciones y DMA
 
-Estas dos técnicas son las vías principales para detectar la llegada de cualquier tipo de entrada desde el hardware. Ambas permiten a la **CPU** atender eventos que suceden en cualquier momento, sin estar necesariamente relacionados con los procesos en ejecución.
+Estas tres técnicas son las vías principales para detectar la llegada de cualquier tipo de entrada desde el hardware. Permiten a la **CPU** atender eventos que suceden en cualquier momento, sin estar necesariamente relacionados con los procesos en ejecución.
+
+<a id="tema-11"></a>
 
 ### 3.1 Polling (Espera Activa)
 
@@ -89,6 +138,8 @@ Es el método más simple de implementar; la jerarquía de control recae totalme
 *   **Carga de CPU:** Al ser una "espera activa", el procesador desperdicia ciclos de reloj preguntando constantemente si el dispositivo está listo, lo que puede ser ineficiente si el hardware es lento.
 
 Este método puede resultar conveniente cuando el evento que se espera es periódico y se resuelve de manera casi inmediata, y también en sistemas embebidos donde la **CPU** no tiene otras tareas que realizar.
+
+<a id="tema-12"></a>
 
 ### 3.2 Interrupciones (Manejo por Eventos)
 
@@ -105,9 +156,13 @@ Este método puede no ser conveniente cuando el evento se dispara de manera muy 
 | **Eficiencia** | Baja (desperdicia ciclos) | Alta (uso bajo demanda) |
 | **Complejidad** | Baja | Alta (requiere soporte de hardware/kernel) |
 
+<a id="tema-13"></a>
+
 ### 3.3 Handlers de interrupciones
 
 Una **ISR** (*Interrupt Service Routine*) es la rutina que atiende una interrupción. El mecanismo por el cual la CPU selecciona la ISR se vio en **AyOC**. En E/S, la ISR permite que el driver atienda eventos del dispositivo, como la finalización de una lectura por DMA.
+
+<a id="tema-14"></a>
 
 ### 3.4 Acceso directo a memoria (DMA)
 
@@ -140,7 +195,11 @@ Separá el tiempo que tarda el dispositivo en preparar los datos del tiempo de C
 
 ---
 
+<a id="tema-15"></a>
+
 ## 4. Implementación de drivers
+
+<a id="tema-16"></a>
 
 ### 4.1 Funciones del driver
 
@@ -149,6 +208,8 @@ Los **drivers** (o manejadores de dispositivos) son piezas críticas de software
 *   **Abstracción de Dispositivos:** Permiten que el SO trate distintos tipos de hardware (como diferentes marcas de discos rígidos) de manera uniforme.
 *   **Manejo de Errores:** Detectan y gestionan errores durante la comunicación, como fallos en la lectura de un bloque o tiempos de espera agotados (*timeouts*).
 *   **Control de Estado:** Se aseguran de que las solicitudes se ejecuten exitosamente, gestionando el estado del dispositivo (ocupado, listo o en error) y reportando el resultado al proceso que realizó la petición.
+
+<a id="tema-17"></a>
 
 ### 4.2 API del driver y servicios del kernel
 
@@ -277,6 +338,8 @@ int driver_write(void* data) {
 }
 ```
 
+<a id="tema-18"></a>
+
 ### 4.3 Consideraciones de implementación
 
 *   **Contexto de proceso:** Un driver siempre corre dentro del contexto de un proceso, lo que significa que puede acceder a sus datos. Hay que tener extremo cuidado con los punteros que pasa el usuario.
@@ -286,7 +349,11 @@ int driver_write(void* data) {
 
 ---
 
+<a id="tema-19"></a>
+
 ## 5. E/S de almacenamiento
+
+<a id="tema-20"></a>
 
 ### 5.1 Planificación de disco
 
@@ -314,6 +381,8 @@ La planificación de E/S busca gestionar de manera eficiente la cola de solicitu
     *   **Desventaja:** Las solicitudes que ingresan justo detrás del paso de la cabeza deben esperar a que esta realice el recorrido completo de ida y vuelta.
 
 > **Nota:** En la práctica, los sistemas operativos combinan estas políticas con esquemas de prioridades (por ejemplo, para swapping de páginas de memoria o vaciado de cachés).
+
+<a id="tema-21"></a>
 
 ### 5.2 Redundancia de almacenamiento (RAID)
 
@@ -437,6 +506,8 @@ Por ejemplo, con cuatro discos de 1 TB, RAID 0+1 y RAID 10 ofrecen 2 TB útiles,
 > **Importante.** Los niveles con redundancia permiten seguir operando ante determinadas fallas de discos. RAID **no reemplaza a las copias de seguridad**. Si se borra un archivo por error, el arreglo también registra ese cambio.
 
 ---
+
+<a id="tema-22"></a>
 
 ## Resumen
 

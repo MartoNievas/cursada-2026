@@ -4,7 +4,63 @@
 
 ---
 
+## Índice de temas
+
+- [1. Fundamentos de seguridad](#tema-1)
+  - [1.1 Confidencialidad, integridad y disponibilidad](#tema-2)
+  - [1.2 Amenazas a la información](#tema-3)
+  - [1.3 Sujetos, objetos y acciones](#tema-4)
+  - [1.4 Usuarios, grupos y roles](#tema-5)
+  - [1.5 Autenticación, autorización y auditoría (AAA)](#tema-6)
+- [2. Principios de diseño y confianza](#tema-7)
+  - [2.1 Principios de Saltzer y Schroeder (1975)](#tema-8)
+  - [2.2 Seguridad de la estructura del sistema operativo](#tema-9)
+  - [2.3 Defensa en profundidad](#tema-10)
+  - [2.4 Confianza y cadena de suministro](#tema-11)
+- [3. Criptografía](#tema-12)
+  - [3.1 Cifrado, descifrado y principio de Kerckhoffs](#tema-13)
+  - [3.2 Cifrado simétrico y asimétrico](#tema-14)
+  - [3.3 Funciones de hash criptográficas](#tema-15)
+  - [3.4 RSA y firmas digitales](#tema-16)
+  - [3.5 Certificados digitales y TLS](#tema-17)
+  - [3.6 Criptografía poscuántica (PQC)](#tema-18)
+- [4. Autenticación](#tema-19)
+  - [4.1 Factores de autenticación y MFA](#tema-20)
+  - [4.2 Conocimiento de contraseñas y secretos](#tema-21)
+  - [4.3 Almacenamiento de contraseñas en UNIX y Linux](#tema-22)
+  - [4.4 Posesión de objetos físicos](#tema-23)
+  - [4.5 Biometría](#tema-24)
+  - [4.6 Contraseñas de un solo uso (OTP)](#tema-25)
+  - [4.7 Desafío y respuesta, SSH y ataques de repetición](#tema-26)
+- [5. Autorización y control de acceso](#tema-27)
+  - [5.1 Monitor de referencias](#tema-28)
+  - [5.2 Dominios de protección](#tema-29)
+  - [5.3 Matriz de control de acceso](#tema-30)
+  - [5.4 Listas de control de acceso (ACL)](#tema-31)
+  - [5.5 Listas de capabilities (C-Lists)](#tema-32)
+  - [5.6 Comparación entre ACL y capabilities](#tema-33)
+  - [5.7 Modelos de acceso DAC y MAC](#tema-34)
+- [6. Protección y aislamiento en sistemas operativos](#tema-35)
+  - [6.1 Permisos y privilegios en UNIX y Linux](#tema-36)
+  - [6.2 Control de acceso en Windows](#tema-37)
+  - [6.3 Aislamiento de procesos y máquinas virtuales](#tema-38)
+  - [6.4 ¿Qué puede hacer alguien que controla un proceso?](#tema-39)
+- [7. Vulnerabilidades del software](#tema-40)
+  - [7.1 Desbordamiento de búfer](#tema-41)
+  - [7.2 Inyecciones y validación de parámetros](#tema-42)
+  - [7.3 Condiciones de carrera (TOCTOU)](#tema-43)
+- [8. Malware y ataques](#tema-44)
+  - [8.1 Tipos de malware](#tema-45)
+  - [8.2 Vectores de infección y etapas de un ataque](#tema-46)
+- [Resumen](#tema-47)
+
+---
+
+<a id="tema-1"></a>
+
 ## 1. Fundamentos de seguridad
+
+<a id="tema-2"></a>
 
 ### 1.1 Confidencialidad, integridad y disponibilidad
 
@@ -16,6 +72,8 @@ La seguridad de la información consiste en preservar tres propiedades esenciale
 
 Más adelante se vio que estas tres propiedades no eran suficiente con lo que se introdujeron otras, como la autenticidad, trazabilidad/responsabilidad, no repudio y otras.
 
+<a id="tema-3"></a>
+
 ### 1.2 Amenazas a la información
 
 Las principales amenazas a estas propiedades son:
@@ -25,6 +83,8 @@ Las principales amenazas a estas propiedades son:
 - **Denegación de servicio (DoS):** compromete la disponibilidad.
 
 > La seguridad de la información abarca personas, procesos y soportes físicos; la seguridad informática se enfoca puntualmente en proteger los sistemas computacionales que la procesan.
+
+<a id="tema-4"></a>
 
 ### 1.3 Sujetos, objetos y acciones
 
@@ -36,6 +96,8 @@ En el modelo de seguridad intervienen tres elementos fundamentales:
 
 > **Nota:** Los roles de sujeto y objeto no son mutuamente excluyentes. Un caso clásico son los **procesos**, que actúan como sujetos al solicitar operaciones sobre archivos o memoria, y como objetos cuando otro proceso intenta enviarles señales o terminarlos.
 
+<a id="tema-5"></a>
+
 ### 1.4 Usuarios, grupos y roles
 
 La meta central es arbitrar qué sujetos pueden realizar qué acciones sobre qué objetos. Las abstracciones habituales para estructurar los sujetos son:
@@ -43,6 +105,8 @@ La meta central es arbitrar qué sujetos pueden realizar qué acciones sobre qu�
 - **Usuario:** abstracción básica de sujeto en el sistema operativo; ejecuta acciones y puede ser propietario de objetos.
 - **Grupo:** colección de usuarios que simplifica la asignación colectiva de permisos.
 - **Rol:** abstracción funcional a la que se le asignan permisos; los usuarios adquieren privilegios en base a los roles que desempeñan (ej. operador, administrador).
+
+<a id="tema-6"></a>
 
 ### 1.5 Autenticación, autorización y auditoría (AAA)
 
@@ -56,7 +120,11 @@ El modelo de control de acceso se apoya en la tríada **AAA**:
 
 ---
 
+<a id="tema-7"></a>
+
 ## 2. Principios de diseño y confianza
+
+<a id="tema-8"></a>
 
 ### 2.1 Principios de Saltzer y Schroeder (1975)
 
@@ -86,6 +154,8 @@ La seguridad perfecta es inalcanzable en sistemas complejos; en su lugar, se bus
 8. **Principio de aceptabilidad psicológica (*Psychological acceptability / Usability*):**
    Las reglas y mecanismos de seguridad deben ser fáciles de usar, intuitivos y comprensibles para los usuarios. Si una medida de protección es excesivamente compleja, engorrosa o interfiere de forma disruptiva con el flujo normal de trabajo, los usuarios buscarán la manera de eludirla o cometerán errores operativos, anulando las garantías del sistema. Además, debe ser claro para los usuarios por qué dichas reglas son necesarias.
 
+<a id="tema-9"></a>
+
 ### 2.2 Seguridad de la estructura del sistema operativo
 
 La arquitectura del SO determina qué componentes comparten un **dominio de seguridad**, es decir, qué recursos y operaciones tienen permitidos. El aislamiento entre dominios limita el daño que puede causar un componente comprometido.
@@ -95,9 +165,13 @@ La arquitectura del SO determina qué componentes comparten un **dominio de segu
 - **Sistema multiservidor con microkernel (MINIX 3):** los servicios y drivers se ejecutan en dominios separados. Cada uno puede recibir solo los permisos que necesita, a costa de una mayor sobrecarga de comunicación entre procesos (IPC).
 - **Unikernel:** una única aplicación comparte su dominio con los componentes del SO que necesita. Excluir el código innecesario reduce la superficie de ataque, aunque la aplicación y esos componentes quedan sin aislamiento entre sí.
 
+<a id="tema-10"></a>
+
 ### 2.3 Defensa en profundidad
 
 La defensa en profundidad combina varias capas de protección para limitar el daño si una de ellas falla. Por ejemplo, si un servicio web tiene una vulnerabilidad, los permisos de su cuenta limitan los archivos que puede modificar y las copias de seguridad permiten recuperar datos dañados.
+
+<a id="tema-11"></a>
 
 ### 2.4 Confianza y cadena de suministro
 
@@ -110,7 +184,11 @@ La defensa en profundidad combina varias capas de protección para limitar el da
 
 ---
 
+<a id="tema-12"></a>
+
 ## 3. Criptografía
+
+<a id="tema-13"></a>
 
 ### 3.1 Cifrado, descifrado y principio de Kerckhoffs
 
@@ -121,6 +199,8 @@ El objetivo básico consiste en tomar un mensaje o archivo legible, denominado *
 - **Principio de Kerckhoffs y formalización matemática:** La seguridad de un esquema criptográfico nunca debe depender del secreto del algoritmo empleado (evitar la *seguridad por oscuridad*). Los algoritmos de cifrado y descifrado deben ser públicos y abiertos al escrutinio; toda la confidencialidad debe residir exclusivamente en la protección de parámetros denominados **claves**.
   - Cifrado: $C = E(P, K_E)$, donde $E$ es la función pública de cifrado y $K_E$ es la clave de cifrado.
   - Descifrado: $P = D(C, K_D)$, donde $D$ es la función pública de descifrado y $K_D$ es la clave de descifrado correspondiente.
+
+<a id="tema-14"></a>
 
 ### 3.2 Cifrado simétrico y asimétrico
 
@@ -137,6 +217,8 @@ El objetivo básico consiste en tomar un mensaje o archivo legible, denominado *
 
 El cifrado por sí solo no garantiza la integridad. El **cifrado autenticado**, como **AES-GCM**, protege tanto la confidencialidad como la integridad del mensaje. Un **código de autenticación de mensajes (MAC)** permite verificar la integridad y el origen del mensaje entre quienes comparten una clave, pero por sí solo no oculta el contenido.
 
+<a id="tema-15"></a>
+
 ### 3.3 Funciones de hash criptográficas
 
 - **Hash criptográfico:** Función matemática unidireccional que procesa una entrada de longitud arbitraria y genera una salida (*digest*) de **longitud fija** (ej. SHA-256 genera 32 bytes y SHA-512 genera 64 bytes). No utiliza claves ni permite descifrado.
@@ -148,6 +230,8 @@ Una función de hash criptográfica $H$ debe satisfacer tres propiedades formale
 - **Resistencia a colisiones:** debe ser computacionalmente inviable encontrar cualquier par de mensajes distintos $m_1 \neq m_2$ tales que $H(m_1) = H(m_2)$.
 
 Un estándar seguro y extendido es **SHA-256**. Un hash sin clave no autentica el origen (un atacante podría reemplazar simultáneamente el mensaje y el hash en tránsito); para autenticar datos se emplean esquemas **MAC** (como **HMAC**) o firmas digitales.
+
+<a id="tema-16"></a>
 
 ### 3.4 RSA y firmas digitales
 
@@ -172,6 +256,8 @@ Un estándar seguro y extendido es **SHA-256**. Un hash sin clave no autentica e
   - *Garantías:* Una firma válida permite detectar modificaciones y vincula el documento con la clave privada correspondiente. Para atribuir la firma a una persona, también hay que verificar a quién pertenece la clave pública.
   - *Validez jurídica:* La verificación criptográfica por sí sola no determina la validez jurídica de la firma.
 
+<a id="tema-17"></a>
+
 ### 3.5 Certificados digitales y TLS
 
 Un **certificado digital** vincula una identidad con una clave pública mediante la firma de una autoridad certificante (CA).
@@ -179,6 +265,8 @@ Un **certificado digital** vincula una identidad con una clave pública mediante
 - **Validación:** El cliente comprueba la cadena de confianza, la vigencia, los usos autorizados y que la identidad certificada coincida con el servidor esperado. También considera la revocación según el protocolo.
 - **Función en TLS:** El certificado permite autenticar al servidor. Las claves de sesión protegen la confidencialidad y la integridad de los datos intercambiados.
 - **Riesgo de intermediario (*Man-in-the-Middle*, MitM):** Si el cliente desactiva la verificación del certificado, puede establecer una conexión cifrada con un impostor que se hace pasar por el servidor.
+
+<a id="tema-18"></a>
 
 ### 3.6 Criptografía poscuántica (PQC)
 
@@ -191,7 +279,11 @@ Un **certificado digital** vincula una identidad con una clave pública mediante
 
 ---
 
+<a id="tema-19"></a>
+
 ## 4. Autenticación
+
+<a id="tema-20"></a>
 
 ### 4.1 Factores de autenticación y MFA
 
@@ -209,6 +301,8 @@ La autenticación se fundamenta tradicionalmente en tres factores generales:
 
 > **Principio de MFA:** Para que un esquema sea genuinamente multifactor, debe exigir la combinación concurrente de **al menos dos categorías distintas** (por ejemplo, posesión de tarjeta inteligente + conocimiento de PIN). Solicitar dos contraseñas distintas o una contraseña junto a una pregunta secreta corresponde a dos mecanismos de la misma categoría (*conocimiento*) y no constituye autenticación de múltiples factores.
 
+<a id="tema-21"></a>
+
 ### 4.2 Conocimiento de contraseñas y secretos
 
 Es el método más extendido pero también el más vulnerable debido a patrones de comportamiento humano.
@@ -217,6 +311,8 @@ Es el método más extendido pero también el más vulnerable debido a patrones 
   - *Ataques de diccionario y fuerza bruta:* Históricamente (Morris y Thompson, 1979), más del 86% de las contraseñas utilizadas coincidían con listas reducidas de nombres propios, calles, términos de diccionario o placas vehiculares. En filtraciones masivas modernas (como la de LinkedIn en 2012 con 6.4 millones de registros), las elecciones más frecuentes continúan siendo contraseñas triviales como `password` o `123456`.
   - *Reutilización y credenciales por defecto:* La proliferación de cuentas web fomenta que los usuarios elijan contraseñas cortas y las repitan en múltiples plataformas. Asimismo, dispositivos hogareños (routers, decodificadores) e instalaciones industriales (como las centrifugadoras atacadas por Stuxnet) suelen mantener las contraseñas de fábrica predeterminadas.
   - *Evolución de ataques remotos (War Dialing a Port Scanning):* El escaneo telefónico secuencial original evolucionó a scripts de red automatizados y herramientas avanzadas como `nmap`, capaces de mapear servicios expuestos (SSH, Telnet, Web) en bloques enteros de direcciones IP para lanzar pruebas masivas de credenciales.
+
+<a id="tema-22"></a>
 
 ### 4.3 Almacenamiento de contraseñas en UNIX y Linux
 
@@ -231,6 +327,8 @@ Es el método más extendido pero también el más vulnerable debido a patrones 
   - *Funciones modernas de derivación de claves:* Los hashes criptográficos rápidos diseñados para integridad (como SHA-256 directo) resultan inseguros para contraseñas, ya que facilitan ataques masivos de billones de intentos por segundo mediante GPU y ASIC. Se deben emplear funciones deliberadamente lentas y costosas en memoria: **Argon2id**, **scrypt**, **bcrypt** o **PBKDF2**.
 
 Cada contraseña debe tener su propio *salt*. Así, dos usuarios con la misma contraseña obtienen derivados distintos.
+
+<a id="tema-23"></a>
 
 ### 4.4 Posesión de objetos físicos
 
@@ -251,6 +349,8 @@ Comprueba la posesión de un elemento tangible. Para evitar el uso indebido por 
 - **Tokens modernos y FIDO2 / WebAuthn:**
   - Dispositivos de hardware criptográfico (como llaves de seguridad USB/NFC) que generan firmas asimétricas vinculadas criptográficamente al dominio del sitio web (*origin-bound*), neutralizando de forma nativa los ataques de phishing y Man-in-the-Middle.
 
+<a id="tema-24"></a>
+
 ### 4.5 Biometría
 
 Mide rasgos biológicos, fisiológicos o conductuales del individuo que resultan difíciles de falsificar (huellas dactilares, iris, geometría facial, reconocimiento de voz).
@@ -269,6 +369,8 @@ Mide rasgos biológicos, fisiológicos o conductuales del individuo que resultan
 - **Aceptabilidad psicológica:**
   - La técnica debe ser aceptada social y operativamente por los usuarios para ser viable. Métodos percibidos como invasivos o estigmatizantes (como asociar la toma de huellas con antecedentes penales) generan resistencia cultural, mientras que su uso en dispositivos personales de bolsillo resulta ampliamente aceptado.
 
+<a id="tema-25"></a>
+
 ### 4.6 Contraseñas de un solo uso (OTP)
 
 - **Contraseñas de un solo uso (One-Time Passwords - OTP):**
@@ -281,6 +383,8 @@ Mide rasgos biológicos, fisiológicos o conductuales del individuo que resultan
     - El servidor se inicializa con el valor base $P_0 = f(P_1)$ asociado al contador $i=1$.
     - Para la sesión $i$, el servidor solicita la contraseña $i$; el usuario envía $P_i$. El servidor calcula $f(P_i)$ y comprueba si coincide con el registro actual ($P_{i-1}$). Si coincide, acepta la sesión, incrementa el contador a $i+1$ y sobreescribe el registro anterior con $P_i$.
     - Un interceptor que capture la contraseña $P_i$ en tránsito solo podría deducir $P_{i-1}$ (ya consumida e inútil), pero le resulta computacionalmente imposible calcular $P_{i+1}$. Al agotarse las $n$ iteraciones, se reinicializa el esquema con un nuevo secreto.
+
+<a id="tema-26"></a>
 
 ### 4.7 Desafío y respuesta, SSH y ataques de repetición
 
@@ -299,7 +403,11 @@ Mide rasgos biológicos, fisiológicos o conductuales del individuo que resultan
 
 ---
 
+<a id="tema-27"></a>
+
 ## 5. Autorización y control de acceso
+
+<a id="tema-28"></a>
 
 ### 5.1 Monitor de referencias
 
@@ -307,6 +415,8 @@ Mide rasgos biológicos, fisiológicos o conductuales del individuo que resultan
   - **Mediación completa:** Intercepta absolutamente todas las operaciones de acceso relevantes.
   - **A prueba de manipulaciones:** Es resistente a modificaciones no autorizadas.
   - **Verificable:** Su diseño e implementación son lo suficientemente compactos como para ser auditados formalmente.
+
+<a id="tema-29"></a>
 
 ### 5.2 Dominios de protección
 
@@ -320,6 +430,8 @@ El **dominio de seguridad** identifica la entidad aislada, mientras que el **dom
 
 **Cambio de dominio (*domain switching*):** un proceso puede cambiar de dominio de protección durante su ejecución sin cambiar de dominio de seguridad. En UNIX, esto ocurre temporalmente cuando una llamada al sistema transfiere el control al kernel. También puede ocurrir al ejecutar un programa con `SETUID` o `SETGID` si cambia el UID o GID efectivo.
 
+<a id="tema-30"></a>
+
 ### 5.3 Matriz de control de acceso
 
 - **Matriz de control de acceso:** Abstracción bidimensional donde las filas representan sujetos (o dominios de protección), las columnas representan objetos y las celdas contienen el conjunto de permisos autorizados.
@@ -328,6 +440,8 @@ El **dominio de seguridad** identifica la entidad aislada, mientras que el **dom
     - **Por columnas (ACLs - Access Control Lists):** Se asocia a cada objeto una lista ordenada con los sujetos y sus respectivos derechos de acceso.
     - **Por filas (Capabilities):** Se asocia a cada sujeto/proceso una lista con los objetos sobre los cuales posee derechos y permisos.
   - **Principio general:** Denegación por defecto (*fail-safe defaults*), donde todo acceso no explícitamente concedido en la lista está terminantemente prohibido, y principio de mínimo privilegio.
+
+<a id="tema-31"></a>
 
 ### 5.4 Listas de control de acceso (ACL)
 
@@ -360,6 +474,8 @@ Una ACL es una lista (generalmente ordenada) vinculada directamente a un objeto 
   - **Windows (NTFS):** Permite inspeccionar y alterar las listas de control mediante PowerShell con los cmdlets `Get-Acl` y `Set-Acl`.
   - **macOS:** Soporta ACLs avanzadas integrándolas directamente dentro del comando `chmod`.
 
+<a id="tema-32"></a>
+
 ### 5.5 Listas de capabilities (C-Lists)
 
 Consiste en dividir la matriz de control de acceso por filas. A cada proceso (o dominio de seguridad) se le asocia una lista de objetos que puede acceder junto con las operaciones permitidas sobre cada uno. La lista se denomina **C-list** (*capability list*) y cada entrada es un ticket infalsificable denominado **capability**.
@@ -389,17 +505,45 @@ Consiste en dividir la matriz de control de acceso por filas. A cada proceso (o 
   - *Revocación en esquemas criptográficos (Amoeba):* Basta con que el servidor cambie el *check field* guardado junto al objeto en disco; instantáneamente todas las capabilities existentes en circulación quedan invalidadas.
   - *Defecto inherente:* No permiten **revocación selectiva** fácilmente (ej. revocarle el acceso a un usuario específico sin invalidar las capabilities de los demás legítimos poseedores). Tampoco impiden que un poseedor legítimo comparta libremente una copia de su capability con otros procesos sin control del kernel.
 
+<a id="tema-33"></a>
+
 ### 5.6 Comparación entre ACL y capabilities
+
+La diferencia clave es **qué comprueba el sistema para autorizar una operación**. Pensá en la entrada a una sala. Con una **ACL**, el encargado verifica tu identidad y te busca en la lista de invitados de esa sala. Con una **capability**, comprueba que tengas una llave válida para esa puerta.
+
+#### Un mismo ejemplo visto de las dos formas
+
+Supongamos que Ana y Bruno tienen estos permisos sobre dos archivos.
+
+| Usuario | `apuntes.txt` | `notas.txt` |
+| :--- | :--- | :--- |
+| Ana | Leer y escribir | Leer |
+| Bruno | Leer | Sin acceso |
+
+- **ACL — leé una columna.** ¿Quién puede usar `apuntes.txt`? La lista del archivo indica que Ana puede leer y escribir, y Bruno solo puede leer.
+- **Capabilities — leé una fila.** ¿Qué puede hacer el proceso de Ana? En este ejemplo tiene dos referencias infalsificables, una para leer y escribir en `apuntes.txt` y otra para leer `notas.txt`. Cada referencia identifica el archivo y autoriza ciertas operaciones.
+
+**¿Qué pasa si el proceso de Ana intenta escribir en `notas.txt`?** En ambos modelos se rechaza la escritura. Con una ACL, el sistema consulta la lista de `notas.txt` y ve que Ana solo tiene permiso de lectura. Con capabilities, comprueba que la referencia que usó el proceso solo autoriza la lectura. Conocer el nombre del archivo o inventar un número de referencia no le da permiso para escribir.
+
+#### ¿Cuándo se nota la diferencia?
+
+Imaginá que Ana abre `apuntes.txt` con un visor y con un editor. Si el sistema solo considera la identidad de Ana y la ACL del archivo, ambos programas pueden pedir abrirlo para escritura. En un sistema basado en capabilities, Ana puede darle al visor una referencia de solo lectura y al editor otra de lectura y escritura. **Aunque ambos se ejecuten como Ana, el visor queda limitado a leer** si esa es su única vía de acceso al archivo.
+
+Los dos mecanismos pueden convivir. Por ejemplo, en UNIX el kernel puede consultar una ACL al abrir el archivo con `open`. Si la apertura tiene éxito, devuelve un descriptor que funciona de forma similar a una capability. Si se abrió con `O_RDONLY`, un intento de escribir mediante ese descriptor falla aunque Ana tenga permiso para abrir el archivo en modo escritura.
+
+#### Cuadro comparativo
 
 | Característica | Listas de Control de Acceso (ACLs) | Capabilities |
 | :--- | :--- | :--- |
 | **Organización de la matriz** | Por columnas (asociada al objeto) | Por filas (asociada al sujeto/proceso) |
-| **Eficiencia de acceso** | Requiere una búsqueda secuencial en la lista por cada acceso | Muy rápida e inmediata (acceso directo por índice/ticket) |
-| **Revocación de derechos** | Sencilla y selectiva por usuario | Difícil globalmente; casi inviable de forma selectiva |
+| **Autorización** | Se verifican los permisos del sujeto y sus grupos en la lista del objeto | Se verifica que la capability sea válida para el objeto y la operación |
+| **Revocación de derechos** | Se puede modificar una entrada para futuras aperturas | Si hay copias, revocarlas selectivamente puede requerir un mecanismo adicional, como la indirección |
 | **Encapsulación de procesos** | Compleja de restringir a nivel de proceso aislado | Natural y sencilla (el proceso solo ve lo que tiene en su C-list) |
 | **Consistencia al borrar objetos** | Si el objeto se borra, su ACL se destruye con él | Si un objeto se borra, pueden quedar capabilities huérfanas activas |
 
 > **Aclaración terminológica:** Sistemas como el microkernel **L4** o **Capsicum** en FreeBSD implementan modelos puros de capabilities orientados a objetos. Las llamadas **Linux Capabilities** (`CAP_NET_BIND_SERVICE`, `CAP_SYS_ADMIN`, etc.) dividen las facultades de administración de `root` en el kernel, pero no constituyen capabilities puras en el sentido formal de la literatura de seguridad de sistemas operativos.
+
+<a id="tema-34"></a>
 
 ### 5.7 Modelos de acceso DAC y MAC
 
@@ -409,7 +553,11 @@ Consiste en dividir la matriz de control de acceso por filas. A cada proceso (o 
 
 ---
 
+<a id="tema-35"></a>
+
 ## 6. Protección y aislamiento en sistemas operativos
+
+<a id="tema-36"></a>
 
 ### 6.1 Permisos y privilegios en UNIX y Linux
 
@@ -424,16 +572,22 @@ El esquema tradicional de permisos en UNIX consta de 3 grupos de 3 bits (`rwx` p
   - **SUDO (Super User Do):** Ejecuta comandos como otro usuario según una política granular. Registra invocaciones en un log; capturar entrada/salida requiere configuración adicional. La política puede ser local o centralizada; revocarla no termina procesos ya iniciados. Permite acotar comandos y argumentos posibles, usando rutas seguras y mínimo privilegio.
   - **Atributos de sistema de archivos:** Comandos `chattr` / `lsattr` para banderas como inmutabilidad (`+i`) o solo agregado (`+a`).
 
+<a id="tema-37"></a>
+
 ### 6.2 Control de acceso en Windows
 
 - **DACLs en NTFS:** Cada objeto posee una Discretionary Access Control List compuesta por ACEs (*Access Control Entries*) que definen permisos concedidos o denegados a tokens de seguridad.
 - **MIC (Mandatory Integrity Control):** Capa MAC basada en el modelo formal Biba de integridad. Asigna niveles de integridad a procesos y objetos (*Low*, *Medium*, *High*, *System*). Aplica la regla estricta de **no write-up**: un proceso con un nivel de integridad inferior no puede escribir ni modificar recursos de un nivel superior, independientemente de lo permisiva que sea la DACL.
+
+<a id="tema-38"></a>
 
 ### 6.3 Aislamiento de procesos y máquinas virtuales
 
 - **`chroot()`:** Cambia el directorio raíz visible (`/`) para el proceso actual, pero por sí solo no representa una frontera de seguridad completa ni aísla la tabla de procesos ni la red.
 - **Contenedores (Namespaces y cgroups):** En Linux, los *namespaces* aíslan las vistas de procesos (PID), red, montajes, usuarios e IPC; los *cgroups* limitan y auditan el consumo de recursos (CPU, memoria, E/S). Todos los contenedores comparten el mismo kernel del host; una falla en el kernel puede comprometer al anfitrión.
 - **Máquinas virtuales:** Cada máquina ejecuta su propio kernel independiente sobre un hipervisor; proveen una frontera de aislamiento más fuerte a nivel de hardware y virtualización.
+
+<a id="tema-39"></a>
 
 ### 6.4 ¿Qué puede hacer alguien que controla un proceso?
 
@@ -451,7 +605,11 @@ Una firma válida permite verificar que se usó la clave correspondiente. Si el 
 
 ---
 
+<a id="tema-40"></a>
+
 ## 7. Vulnerabilidades del software
+
+<a id="tema-41"></a>
 
 ### 7.1 Desbordamiento de búfer
 
@@ -462,6 +620,8 @@ Una firma válida permite verificar que se usó la clave correspondiente. Si el 
   - **NX / DEP (No-Execute / Data Execution Prevention):** Es un bit que marca las páginas de datos (pila y heap) como no ejecutables mediante soporte de hardware.
   - **Stack Canaries:** Valores testigo insertados por el compilador entre las variables locales y la dirección de retorno; si el valor cambia antes de ejecutar el retorno de la función (`ret`), el proceso aborta inmediatamente.
 
+<a id="tema-42"></a>
+
 ### 7.2 Inyecciones y validación de parámetros
 
 - **Inyección de comandos y SQL Injection:** Se producen cuando se concatenan directamente entradas externas sin sanitizar dentro de comandos del intérprete del sistema o consultas de bases de datos.
@@ -471,6 +631,8 @@ Una firma válida permite verificar que se usó la clave correspondiente. Si el 
   - Utilizar consultas parametrizadas o sentencias preparadas en bases de datos.
   - Ejecutar los procesos con el mínimo privilegio posible para limitar el impacto en caso de explotación.
 
+<a id="tema-43"></a>
+
 ### 7.3 Condiciones de carrera (TOCTOU)
 
 - **Time of Check to Time of Use (TOCTOU):** Ocurre cuando un programa comprueba el estado de un recurso (ej. verificar si un archivo existe) y luego opera sobre él (ej. crearlo o escribirlo), existiendo una ventana temporal donde un atacante concurrente puede alterar la ruta mediante enlaces simbólicos (*symlinks*).
@@ -478,7 +640,11 @@ Una firma válida permite verificar que se usó la clave correspondiente. Si el 
 
 ---
 
+<a id="tema-44"></a>
+
 ## 8. Malware y ataques
+
+<a id="tema-45"></a>
 
 ### 8.1 Tipos de malware
 
@@ -486,7 +652,45 @@ Una firma válida permite verificar que se usó la clave correspondiente. Si el 
 - **Variantes:** Virus, gusanos (capacidad de autorreplicación autónoma en red), troyanos, rootkits (ocultan la presencia de procesos y archivos a nivel de kernel), ransomware, bots y keyloggers.
 - **Bot y botnet:** un *bot* es un equipo comprometido que un atacante controla a distancia. Una *botnet* es una red de estos equipos que actúan de forma coordinada.
 
+<a id="tema-46"></a>
+
 ### 8.2 Vectores de infección y etapas de un ataque
 
 - **Vectores de infección:** Descargas web involuntarias, adjuntos por correo, vulnerabilidades en software no actualizado y medios de almacenamiento extraíbles.
 - **Etapas de un ataque avanzado:** Denegación de servicio (DoS), escalamiento de privilegios (de usuario sin privilegios a administrador/root), movimiento lateral dentro de la red, persistencia frente a reinicios y exfiltración de información confidencial.
+
+---
+
+<a id="tema-47"></a>
+
+## Resumen
+
+| Concepto | Descripción |
+|----------|-------------|
+| **Confidencialidad, integridad y disponibilidad** | Evitan, respectivamente, la divulgación no autorizada, la modificación indebida y la pérdida de acceso a la información cuando se la necesita. |
+| **Sujeto, objeto y acción** | El sujeto realiza una acción sobre un objeto. Por ejemplo, un proceso lee un archivo. |
+| **Autenticación, autorización y auditoría (AAA)** | La autenticación verifica quién sos, la autorización determina qué podés hacer y la auditoría permite revisar qué hiciste. |
+| **Mínimo privilegio** | Cada proceso recibe solo los permisos que necesita y durante el tiempo necesario. |
+| **Defensa en profundidad** | Combina varias barreras para que, si una falla, las demás sigan protegiendo el sistema. |
+| **Principio de Kerckhoffs** | El cifrado debe seguir siendo seguro aunque se conozca el algoritmo, siempre que la clave secreta siga protegida. |
+| **Cifrado simétrico y asimétrico** | El simétrico usa una clave compartida. En el asimétrico se cifra con la clave pública del destinatario y se descifra con su clave privada. |
+| **Hash criptográfico** | Produce un resumen de longitud fija. Compararlo con un hash de referencia confiable permite detectar cambios. |
+| **Firma digital** | Se genera con la clave privada y se verifica con la pública. Permite comprobar la integridad y el origen del mensaje. |
+| **Certificados y TLS** | Un certificado vincula una identidad con una clave pública. TLS permite autenticar al servidor y proteger los datos en tránsito. |
+| **Autenticación multifactor (MFA)** | Combina factores de distintas categorías, como algo que sabés, algo que tenés o algo que sos. Dos contraseñas cuentan como un solo tipo de factor. |
+| **Almacenamiento de contraseñas** | Se guarda el resultado de una función de derivación de claves junto con una sal individual. La sal evita que contraseñas iguales produzcan sistemáticamente el mismo resultado. |
+| **Desafío y respuesta** | El servidor envía un desafío nuevo en cada intento para que una respuesta capturada antes no sirva para autenticarse. |
+| **Monitor de referencias** | Controla los accesos de los sujetos a los objetos según la política de seguridad. |
+| **Matriz de acceso** | Cada fila representa un sujeto o dominio, cada columna un objeto y cada celda los derechos correspondientes. |
+| **ACL (por columna)** | Objeto → lista de (sujeto, derechos). ¿Quién puede acceder a este archivo y qué puede hacer con él? |
+| **C-list (por fila)** | Sujeto → lista de (objeto, derechos). ¿A qué objetos puede acceder este proceso? Cada capability es una referencia infalsificable que otorga los derechos indicados. |
+| **Revocación** | Cambiar una ACL puede impedir nuevas aperturas sin afectar descriptores ya abiertos. Con capabilities, revocar copias distribuidas puede requerir un nivel de indirección. |
+| **DAC y MAC** | En DAC, el dueño decide a quién concede acceso. En MAC, el sistema impone una política que el dueño no puede anular. |
+| **Permisos en UNIX** | Los bits de lectura, escritura y ejecución se especifican para el propietario, el grupo y los demás usuarios. |
+| **Linux capabilities** | Dividen los privilegios de root en permisos específicos. Se distinguen de las capabilities que dan acceso a objetos concretos. |
+| **Aislamiento** | Los procesos tienen espacios de direcciones separados. Las máquinas virtuales permiten aislar sistemas operativos completos. |
+| **Desbordamiento de búfer** | Una escritura fuera de los límites de un búfer puede corromper datos vecinos o alterar el flujo de ejecución. |
+| **Inyección** | Ocurre cuando un programa interpreta datos externos como instrucciones. Las consultas parametrizadas separan el código SQL de los datos. |
+| **TOCTOU** | El recurso puede cambiar entre la comprobación de un permiso y el uso del recurso. Así, el programa podría usar un objeto distinto del que verificó. |
+| **Virus, gusano y troyano** | Un virus infecta un archivo anfitrión, un gusano se propaga de forma autónoma y un troyano se presenta como software legítimo. |
+| **Escalamiento de privilegios y movimiento lateral** | El primero permite obtener más permisos. El segundo consiste en pasar de un equipo comprometido a otros de la red. |

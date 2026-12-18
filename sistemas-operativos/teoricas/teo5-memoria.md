@@ -19,9 +19,52 @@ Vamos de cabeza con esta última.
 
 ---
 
+## Índice de temas
+
+- [1. Espacios de direcciones](#tema-1)
+  - [1.1 Fragmentación de Memoria](#tema-2)
+  - [1.2 Organización de Memoria](#tema-3)
+  - [1.3 Swapping](#tema-4)
+  - [1.4 Gestión de la memoria libre](#tema-5)
+- [2. Memoria Virtual](#tema-6)
+  - [2.1 Paginación](#tema-7)
+  - [2.2 Tablas de páginas](#tema-8)
+  - [2.3 Memoria Asociativa (TLB)](#tema-9)
+  - [2.4 Tablas de páginas multinivel](#tema-10)
+- [3. Algoritmos de Reemplazo de Páginas](#tema-11)
+  - [3.1 Óptimo (OPT)](#tema-12)
+  - [3.2 NRU (Not Recently Used)](#tema-13)
+  - [3.3 FIFO (First In, First Out)](#tema-14)
+  - [3.4 FIFO Mejorado (Second Chance / Reloj)](#tema-15)
+  - [3.5 LRU (Least Recently Used)](#tema-16)
+  - [3.6 Comparación General](#tema-17)
+- [4. Diseño de sistemas de paginación](#tema-18)
+  - [4.1 Ámbito de reemplazo](#tema-19)
+  - [4.2 Thrashing](#tema-20)
+  - [4.3 Copy-on-Write](#tema-21)
+  - [4.4 Control de carga](#tema-22)
+  - [4.5 Política de limpieza](#tema-23)
+- [5. Implementación de la paginación](#tema-24)
+  - [5.1 Manejo del page fault](#tema-25)
+  - [5.2 Carga por adelantado](#tema-26)
+  - [5.3 Páginas especiales y no swappeables](#tema-27)
+- [6. Segmentación](#tema-28)
+  - [6.1 Concepto y Propiedades de la Segmentación](#tema-29)
+  - [6.2 Segmentación Paginada](#tema-30)
+  - [6.3 Mecanismo de Hardware y Protección (Arquitectura Intel/Pentium)](#tema-31)
+  - [6.4 Comparación: Segmentación vs. Paginación](#tema-32)
+- [7. API de administración de memoria en POSIX / C](#tema-33)
+- [Resumen](#tema-34)
+
+---
+
+<a id="tema-1"></a>
+
 ## 1. Espacios de direcciones
 
 Un espacio de direcciones es el conjunto de direcciones que un proceso puede usar para direccionar memoria. Así como el proceso abstrae a la **CPU** física, el *address space* abstrae la memoria física, permitiendo que cada proceso tenga su propio espacio privado.
+
+<a id="tema-2"></a>
 
 ### 1.1 Fragmentación de Memoria
 
@@ -38,6 +81,8 @@ En general tenemos 2 tipos de fragmentación:
 
 Uno de los primeros enfoques realistas, el cual es muy usado, consiste en organizar la memoria de la siguiente manera.
 
+<a id="tema-3"></a>
+
 ### 1.2 Organización de Memoria
 
 <p align="center">
@@ -50,6 +95,8 @@ Esta organización se relaciona estrechamente con la fragmentación debido a que
 2. **Fragmentación en el Heap:** La fragmentación ocurre principalmente dentro del **Heap**.
 3. **Memoria Virtual:** Lo que vemos en la imagen no es más que una ilusión del **SO** hacia cada proceso. El proceso cree que tiene todo ese espacio continuo para él solo, pero en la memoria física real, esos pedazos (páginas) pueden estar separados.
 
+<a id="tema-4"></a>
+
 ### 1.3 Swapping
 
 En sistemas reales, la **RAM** total requerida por todos los procesos suele superar a la memoria física disponible. Para manejar esta sobrecarga se suele usar lo que se conoce como **swapping**, esta estrategia consiste en traer los procesos desde disco a la **RAM**, ejecutarlos un tiempo y luego devolverlos a disco/SSD cuando están inactivos.
@@ -57,6 +104,8 @@ En sistemas reales, la **RAM** total requerida por todos los procesos suele supe
 Esta estrategia tiene un inconveniente al entrar y salir procesos de memoria mediante swapping, se van generando huecos de memoria libre, eso genera fragmentación de la misma.
 
 Una posible solución sería juntar todo en un único hueco grande moviendo todos los procesos hacia abajo, casi nunca se hace porque consume demasiado tiempo de **CPU**.
+
+<a id="tema-5"></a>
 
 ### 1.4 Gestión de la memoria libre
 
@@ -110,6 +159,8 @@ Cuando los procesos y huecos se mantienen en una lista ordenada por dirección, 
 
 ---
 
+<a id="tema-6"></a>
+
 ## 2. Memoria Virtual
 
 Anteriormente mencionamos el problema de la **reubicación**, el cual va de la mano con otro: si tengo $N$ bytes de memoria y un programa de tamaño $M > N$ pero que no necesita más de $K < N$ bytes a la vez, debería poder correrlo sin recurrir al *swapping* completo. 
@@ -125,6 +176,8 @@ Su implementación requiere ayuda del **hardware**, más concretamente una unida
 5. Se obtiene el contenido.
 
 Con memoria virtual disponemos de "más" direcciones, ya que tenemos el tamaño de la memoria física más el swap. Además, la programación se hace íntegramente mediante direcciones virtuales.
+
+<a id="tema-7"></a>
 
 ### 2.1 Paginación
 
@@ -159,6 +212,8 @@ El **bit de presencia** indica si la página está disponible en RAM. Si el prog
 
 El manejo de esta excepción se describe en [5.1 Manejo del page fault](#51-manejo-del-page-fault).
 
+<a id="tema-8"></a>
+
 ### 2.2 Tablas de páginas
 
 Una tabla de páginas matemáticamente hablando es una función la cual mapea una dirección de página virtual a un marco de página.
@@ -178,6 +233,8 @@ Cada entrada de una *page table* contiene:
 **Protección mediante Tabla de Páginas**
 
 El mecanismo básico para asegurar la protección consiste en asignar a cada proceso su propia tabla de páginas. Al no existir traducciones hacia marcos físicos pertenecientes a otros procesos, cada programa queda aislado en su propia memoria privada.
+
+<a id="tema-9"></a>
 
 ### 2.3 Memoria Asociativa (TLB)
 
@@ -200,6 +257,8 @@ La **TLB** es una memoria caché pequeña pero extremadamente rápida. Es **asoc
 
 La **TLB** funciona porque cumple con el principio de **localidad de referencia**: los programas tienden a acceder a las mismas páginas repetidamente en un período corto, por lo que las traducciones más recientes son las más probables de necesitarse de nuevo.
 
+<a id="tema-10"></a>
+
 ### 2.4 Tablas de páginas multinivel
 
 En esencia la **MMU** es la tabla de páginas que se usa para el mapeo. Lo ideal es que la búsqueda sea rápida y que la tabla no ocupe mucho espacio.
@@ -219,15 +278,21 @@ La distribución de bits de la dirección física funciona así:
 
 ---
 
+<a id="tema-11"></a>
+
 ## 3. Algoritmos de Reemplazo de Páginas
 
 Cuando ocurre un **page fault** una cuestión de diseño esencial es saber qué página desalojar para dar espacio a la siguiente. Esta decisión determina enormemente el rendimiento del **SO**.
 
 Aquí el objetivo principal es desalojar una página que no se este usando intensamente para evitar tener que traerla de vuelta desde **RAM** de manera inmediata.
 
+<a id="tema-12"></a>
+
 ### 3.1 Óptimo (OPT)
 
 Aunque no se puede implementar en la práctica, sirve como referencia teórica. La idea es reemplazar la página que **no se usará por el mayor tiempo en el futuro**. Para implementarlo habría que tener conocimiento del futuro, lo que es imposible en un sistema real. Sin embargo, es útil para comparar el rendimiento de otros algoritmos.
+
+<a id="tema-13"></a>
 
 ### 3.2 NRU (Not Recently Used)
 
@@ -247,6 +312,8 @@ Con estos dos bits se forman **4 clases**, ordenadas de menor a mayor costo de d
 
 El algoritmo desaloja una página de la clase más baja disponible. Los bits R se resetean periódicamente para que el sistema "olvide" referencias antiguas.
 
+<a id="tema-14"></a>
+
 ### 3.3 FIFO (First In, First Out)
 
 El de toda la vida: las páginas salen en el orden en que entraron. Se mantiene una cola donde la página más antigua es la primera en ser desalojada.
@@ -255,11 +322,15 @@ El de toda la vida: las páginas salen en el orden en que entraron. Se mantiene 
 
 > **Anomalía de Bélády:** En ciertos casos, aumentar la cantidad de marcos de memoria disponibles puede *incrementar* la cantidad de *page faults*. Esto es una de las razones por las que FIFO no es muy usado en la práctica.
 
+<a id="tema-15"></a>
+
 ### 3.4 FIFO Mejorado (Second Chance / Reloj)
 
 El mismo enfoque que **FIFO**, pero antes de desalojar la página más antigua se revisa su **bit de referencia**. Si está encendido (fue referenciada recientemente), se le da una "segunda oportunidad": se apaga el bit, se la trata como si acabara de llegar y se pasa a la siguiente.
 
 Esto respeta el **principio de localidad de referencia** y mejora notablemente el rendimiento. Una variante popular es el **algoritmo del reloj**, donde las páginas se organizan en un buffer circular y un puntero avanza buscando la primera página con bit de referencia apagado.
+
+<a id="tema-16"></a>
 
 ### 3.5 LRU (Least Recently Used)
 
@@ -271,6 +342,8 @@ Es el que mejor funciona en la práctica, aunque es costoso de implementar. La i
 
 - **Bit de referencia con muestreo periódico:** se mantiene un registro de bits que se va desplazando con el tiempo. La página con el registro de bits más bajo numéricamente es la que se desaloja.
 - **LRU con stack:** se mantiene una pila donde la página más recientemente usada siempre está en el tope. Al acceder a una página se mueve arriba; al desalojar, se saca del fondo.
+
+<a id="tema-17"></a>
 
 ### 3.6 Comparación General
 
@@ -286,9 +359,13 @@ Es el que mejor funciona en la práctica, aunque es costoso de implementar. La i
 
 ---
 
+<a id="tema-18"></a>
+
 ## 4. Diseño de sistemas de paginación
 
 Conocer la mecánica básica de paginación y los algoritmos de reemplazo no alcanza para lograr un buen rendimiento.
+
+<a id="tema-19"></a>
 
 ### 4.1 Ámbito de reemplazo
 
@@ -298,11 +375,15 @@ Además del algoritmo seleccionado (como LRU o Reloj), el sistema operativo debe
 
 * **Global:** Asigna marcos de página dinámicamente entre los procesos ejecutables y suele rendir mejor, especialmente si el conjunto de trabajo varía mucho. Sin embargo requiere de un mecanismo para decidir cuantos frames dar a cada proceso.
 
+<a id="tema-20"></a>
+
 ### 4.2 Thrashing
 
 El **thrashing** ocurre cuando el **SO** se la pasa intercambiando páginas de memoria hacia y desde el disco de manera constante, sin dar abasto.
 
 Es una situación no deseable, ya que el sistema se la pasa haciendo mantenimiento (swapping) en lugar de trabajo productivo. El síntoma es una caída abrupta del rendimiento a medida que aumenta el grado de multiprogramación.
+
+<a id="tema-21"></a>
 
 ### 4.3 Copy-on-Write
 
@@ -341,6 +422,8 @@ El proceso 100 crea a 101 y 103. A su vez, 101 crea a 102. Suponemos que las let
 
 Esta es una historia posible. Podríamos cambiar el orden de las escrituras de 101 y 102 después del último `fork()` y obtener el mismo estado final.
 
+<a id="tema-22"></a>
+
 ### 4.4 Control de carga
 
 Si la suma de los conjuntos de trabajos de páginas de todos los procesos supera la **RAM** física, el sistema cae en *thrashing*, existen tres enfoques para aliviar la carga:
@@ -351,6 +434,8 @@ Si la suma de los conjuntos de trabajos de páginas de todos los procesos supera
 
 3. **Deduplicación (Same Page Merging):** El **SO** escanea periódicamente la memoria buscando páginas con contenido idéntico, elimina los duplicados y hacer que las page table apunte al mismo frame físico en modo **CoW**.
 
+<a id="tema-23"></a>
+
 ### 4.5 Política de limpieza
 
 Los algoritmos de reemplazo funcionan mejor si hay una reserva de marcos de página libres y limpios disponibles ante un page fault.
@@ -359,7 +444,11 @@ Para lograrlo, los sistemas utilizan un proceso en segundo plano llamado **pagin
 
 ---
 
+<a id="tema-24"></a>
+
 ## 5. Implementación de la paginación
+
+<a id="tema-25"></a>
 
 ### 5.1 Manejo del page fault
 
@@ -376,9 +465,13 @@ De forma simplificada, la secuencia completa al ocurrir un page fault sigue esto
 9. El proceso vuelve a estar listo para ejecutar. Cuando el planificador lo selecciona, el kernel retorna a la rutina en ensamblador.
 10. La rutina restaura los registros y devuelve el control al espacio de usuario, donde se vuelve a ejecutar la instrucción.
 
+<a id="tema-26"></a>
+
 ### 5.2 Carga por adelantado
 
 * **Carga por Adelantado (*Prepaging*):** En lugar de esperar a que cada acceso provoque un *page fault* individual, el sistema operativo carga páginas contiguas por adelantado. Esta estrategia aprovecha la **localidad de referencia**, aprovechando que los programas suelen acceder a direcciones de memoria cercanas entre sí.
+
+<a id="tema-27"></a>
 
 ### 5.3 Páginas especiales y no swappeables
 
@@ -390,9 +483,13 @@ De forma simplificada, la secuencia completa al ocurrir un page fault sigue esto
 
 ---
 
+<a id="tema-28"></a>
+
 ## 6. Segmentación
 
 Para resolver los problemas de **protección** (aislamiento entre procesos) y **reubicación** (capacidad de mover y ejecutar un programa en cualquier dirección de memoria física), el sistema operativo y la arquitectura de hardware emplean distintos mecanismos.
+
+<a id="tema-29"></a>
 
 ### 6.1 Concepto y Propiedades de la Segmentación
 
@@ -406,11 +503,15 @@ Por ejemplo, un compilador puede necesitar que su tabla de símbolos, su tabla d
 * **Crecimiento dinámico:** Cada segmento puede crecer de forma independiente sin necesidad de reubicar el resto del programa.
 * **Bibliotecas compartidas (*shared libraries*):** Facilita que distintas bibliotecas compartidas residan en su propio segmento con sus propios permisos.
 
+<a id="tema-30"></a>
+
 ### 6.2 Segmentación Paginada
 
 Dado que la segmentación pura vuelve a sufrir de **fragmentación externa** y dificulta el *swapping* por la variabilidad en los tamaños de los bloques, la alternativa habitual consiste en **combinar segmentación con paginación**.
 
 Al paginar un segmento, sus páginas pueden ocupar marcos físicos dispersos. Solo las páginas que se necesitan deben estar en RAM, de modo que se puede usar parte de un segmento sin cargarlo entero ni reservarle un bloque físico contiguo.
+
+<a id="tema-31"></a>
 
 ### 6.3 Mecanismo de Hardware y Protección (Arquitectura Intel/Pentium)
 
@@ -419,6 +520,8 @@ En arquitecturas como Intel x86/Pentium, el esquema de segmentación utiliza est
 * **Registros de Segmento:** Los registros `CS` (código) y `DS` (datos) contienen un selector de 16 bits. El selector tiene 13 bits de índice, 1 bit que indica si el descriptor se busca en la GDT o en la LDT, y 2 bits de nivel de privilegio solicitado (**RPL**, *Requested Privilege Level*).
 * **Traducción de direcciones:** El descriptor indica la base, el límite y los atributos de acceso del segmento. Si el desplazamiento y el acceso cumplen los controles del segmento, la CPU suma la base y el desplazamiento para obtener una dirección lineal. Si la paginación está habilitada, esa dirección se traduce mediante las tablas de páginas para obtener la dirección física. Con la paginación deshabilitada, la dirección lineal se usa como dirección física.
 * **Excepciones de Hardware:** Si un proceso intenta modificar indebidamente estos registros o acceder fuera de sus permisos, la CPU genera una interrupción por trampa (*trap*) para que el sistema operativo penalice o detenga la ejecución.
+
+<a id="tema-32"></a>
 
 ### 6.4 Comparación: Segmentación vs. Paginación
 
@@ -431,6 +534,8 @@ En arquitecturas como Intel x86/Pentium, el esquema de segmentación utiliza est
 | **Objetivo principal** | Virtualización transparente de memoria física | Organización lógica del programa y aislamiento/compartición |
 
 ---
+
+<a id="tema-33"></a>
 
 ## 7. API de administración de memoria en POSIX / C
 
@@ -470,6 +575,8 @@ Para poder operar de esta manera tenemos las funciones:
 - `int munmap(void* addr, size_t length)`
 
 ---
+
+<a id="tema-34"></a>
 
 ## Resumen
 

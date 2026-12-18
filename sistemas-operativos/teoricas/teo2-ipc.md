@@ -3,9 +3,32 @@
 **Sistemas Operativos — FCEyN, Universidad de Buenos Aires**
 ---
 
+## Índice de temas
+
+- [1. Introducción](#tema-1)
+  - [1.1 ¿Qué es IPC y para qué sirve?](#tema-2)
+  - [1.2 Motivación con el ejemplo de Chrome](#tema-3)
+  - [1.3 Los dos modelos de IPC](#tema-4)
+  - [1.4 Comparación](#tema-5)
+- [2. IPC por memoria compartida](#tema-6)
+  - [2.1 Productor–consumidor](#tema-7)
+  - [2.2 API POSIX de memoria compartida](#tema-8)
+  - [2.3 Problema: condición de carrera](#tema-9)
+- [3. IPC por paso de mensajes](#tema-10)
+  - [3.1 Modelo general](#tema-11)
+  - [3.2 Ejemplos de IPC en Unix](#tema-12)
+- [Resumen](#tema-13)
+- [Referencias](#tema-14)
+
+---
+
+<a id="tema-1"></a>
+
 ## 1. Introducción
 
 **IPC** (InterProcess Communication) es el conjunto de mecanismos que permite a los procesos comunicarse entre sí, ya sea en el mismo equipo o entre equipos conectados en red.
+
+<a id="tema-2"></a>
 
 ### 1.1 ¿Qué es IPC y para qué sirve?
 
@@ -14,6 +37,8 @@
 - **Mejorar la velocidad de procesamiento:** dividir el trabajo en subprocesos que se ejecutan en paralelo. Esta aceleración solo puede lograrse si la computadora tiene múltiples **CPUs**.
 
 - **Modularizar:** Es posible que queramos construir el sistema de manera modular, dividiendo las funciones del sistema en procesos o threads separados (como hace Chrome).
+
+<a id="tema-3"></a>
 
 ### 1.2 Motivación con el ejemplo de Chrome
 
@@ -28,6 +53,8 @@ Antes, los browsers corrían como **un solo proceso**. Si un sitio web tenía un
 | **Plug-in** | Un proceso separado por cada tipo de plugin |
 
 Cada pestaña es un proceso separado. Si una pestaña se cuelga, el resto del browser sigue funcionando.
+
+<a id="tema-4"></a>
 
 ### 1.3 Los dos modelos de IPC
 
@@ -47,6 +74,8 @@ Los dos modelos que se estudian en esta teórica son la **memoria compartida** y
    └──────────────┘                  └──────────────┘
 ```
 
+<a id="tema-5"></a>
+
 ### 1.4 Comparación
 
 | Característica | Memoria compartida | Paso de mensajes |
@@ -56,6 +85,8 @@ Los dos modelos que se estudian en esta teórica son la **memoria compartida** y
 | **Complejidad** | Mayor (evitar condiciones de carrera) | Menor |
 | **Uso típico** | Gran volumen de datos, mismo equipo | Mensajes discretos, red |
 ---
+
+<a id="tema-6"></a>
 
 ## 2. IPC por memoria compartida
 
@@ -71,6 +102,8 @@ Supongamos que antes de `fork()` un contador vale 7. El hijo lo incrementa y ter
 * **Contador en un mapeo MAP_SHARED heredado.** El padre lee **8**. Ambos acceden al mismo objeto y la escritura es visible para el padre.
 
 Si ambos incrementan el contador al mismo tiempo, hace falta sincronizar la actualización. Compartir memoria por sí solo no garantiza que el incremento sea atómico.
+
+<a id="tema-7"></a>
 
 ### 2.1 Productor–consumidor
 
@@ -128,6 +161,8 @@ while (true) {
 
 El ejemplo es esquemático. En una implementación real, las lecturas y escrituras de los índices compartidos deben sincronizarse.
 
+<a id="tema-8"></a>
+
 ### 2.2 API POSIX de memoria compartida
 
 ```c
@@ -150,6 +185,8 @@ close(fd);
 shm_unlink("/mi_shm");  // eliminar la región
 ```
 
+<a id="tema-9"></a>
+
 ### 2.3 Problema: condición de carrera
 
 Cuando dos procesos modifican un mismo dato en memoria compartida, **el resultado puede depender del orden en que se intercalan sus operaciones**. Eso es una condición de carrera.
@@ -169,9 +206,13 @@ Para evitar que se pierda un incremento, los procesos deben coordinar el acceso 
 
 ---
 
+<a id="tema-10"></a>
+
 ## 3. IPC por paso de mensajes
 
 El **paso de mensajes** permite que los procesos intercambien datos y coordinen sus acciones mediante un canal de comunicación. Cada proceso conserva su propio espacio de direcciones. El canal puede conectar procesos del mismo equipo o de equipos distintos, como ocurre en una aplicación de chat.
+
+<a id="tema-11"></a>
 
 ### 3.1 Modelo general
 
@@ -179,8 +220,8 @@ Las operaciones básicas son `send()` para enviar y `receive()` para recibir. Se
 
 #### 3.1.1 Comunicación directa e indirecta
 
-- **Directa.** El emisor identifica al proceso destinatario, por ejemplo con `send(P, mensaje)`. Según la interfaz, el receptor puede elegir un remitente específico o aceptar mensajes de cualquiera.
-- **Indirecta.** El emisor envía al buzón o cola `A` con `send(A, mensaje)`, y el receptor lee de ese mismo buzón con `receive(A, mensaje)`. Si varios procesos intentan recibir del mismo buzón, la política del canal determina cuál obtiene cada mensaje.
+- **Directa.** El emisor identifica al proceso destinatario, por ejemplo con `send(P, mensaje)`. Según la interfaz, el receptor puede elegir un remitente específico o aceptar mensajes de cualquiera, ejemplos de esto en UNIX puede ser la syscall `kill` la cual pide como parametro el **PID** del proceso.
+- **Indirecta.** El emisor envía al buzón o cola `A` con `send(A, mensaje)`, y el receptor lee de ese mismo buzón con `receive(A, mensaje)`. Si varios procesos intentan recibir del mismo buzón, la política del canal determina cuál obtiene cada mensaje. Ejemplo de esto en UNIX pueden ser los pipes o cola de mensajes donde el `A` seria el **file descriptor (fd)**.
 
 #### 3.1.2 Envío y recepción bloqueantes
 
@@ -200,6 +241,8 @@ Las operaciones básicas son `send()` para enviar y `receive()` para recibir. Se
 El productor genera un elemento y lo entrega con `send()`. El consumidor lo obtiene con `receive()` y lo procesa. Con un canal acotado y operaciones bloqueantes, el productor espera cuando el canal está lleno y el consumidor espera cuando está vacío. El canal gestiona la espera y el almacenamiento, que en el ejemplo de memoria compartida se coordinaban sobre el búfer y sus índices.
 
 Si ambos procesos están en el mismo equipo, un **pipe** sirve cuando el productor entrega datos en orden y el consumidor los procesa a medida que llegan. Si el pipe está lleno, una escritura bloqueante espera a que se libere espacio y una no bloqueante puede devolver `EAGAIN` cuando no puede transferir ningún byte. En un canal de mensajes de capacidad cero, un envío bloqueante espera a que el receptor esté listo para recibir. La **memoria compartida** sirve cuando ambos procesos necesitan consultar o modificar distintas posiciones de una misma estructura. En ese caso, los procesos deben coordinar esos accesos, como en el ejemplo del contador de la sección 2.3.
+
+<a id="tema-12"></a>
 
 ### 3.2 Ejemplos de IPC en Unix
 
@@ -535,6 +578,8 @@ close(sock_fd);
 ```
 ---
 
+<a id="tema-13"></a>
+
 ## Resumen
 
 | Concepto | Descripción |
@@ -557,6 +602,8 @@ close(sock_fd);
 | **Socket TCP** | Extremo de comunicación local o en red que transporta un flujo bidireccional de bytes. La aplicación define los límites de sus mensajes |
 
 ---
+
+<a id="tema-14"></a>
 
 ## Referencias
 

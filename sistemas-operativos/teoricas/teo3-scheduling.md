@@ -4,13 +4,54 @@
 
 ---
 
+## Índice de temas
+
+- [1. Introducción a la planificación](#tema-1)
+  - [1.1 Estados de un proceso (repaso)](#tema-2)
+  - [1.2 Scheduling, scheduler, política y algoritmo](#tema-3)
+  - [1.3 Comportamiento de los procesos](#tema-4)
+  - [1.4 Cuándo hacer scheduling](#tema-5)
+  - [1.5 Objetivos generales de la planificación](#tema-6)
+- [2. Scheduling en sistemas batch](#tema-7)
+  - [Objetivos particulares](#tema-8)
+  - [2.1 FCFS — First Come, First Served (FIFO)](#tema-9)
+  - [2.2 SJF — Shortest Job First (Trabajo más corto primero)](#tema-10)
+  - [2.3 SRTF — Shortest Remaining Time First (Menor tiempo restante primero)](#tema-11)
+- [3. Scheduling en sistemas interactivos](#tema-12)
+  - [Objetivos particulares](#tema-13)
+  - [3.1 Round Robin (RR)](#tema-14)
+  - [3.2 Scheduling por Prioridades](#tema-15)
+  - [3.3 Múltiples colas con realimentación (Multilevel Feedback Queue, MLFQ)](#tema-16)
+- [4. Scheduling en sistemas de tiempo real](#tema-17)
+  - [Objetivos particulares](#tema-18)
+  - [4.1 Earliest Deadline First (EDF)](#tema-19)
+- [5. Política y mecanismo](#tema-20)
+- [6. Temas complementarios](#tema-21)
+  - [6.1 Scheduling en multiprocesadores (SMP)](#tema-22)
+  - [6.2 NUMA — Non-Uniform Memory Access](#tema-23)
+  - [6.3 El planificador CFS de Linux](#tema-24)
+  - [6.4 Consideraciones Prácticas](#tema-25)
+- [7. Comparación de algoritmos y fórmulas](#tema-26)
+  - [7.1 Comparación de algoritmos](#tema-27)
+  - [7.2 Resumen de fórmulas](#tema-28)
+- [Resumen General](#tema-29)
+- [Referencias](#tema-30)
+
+---
+
+<a id="tema-1"></a>
+
 ## 1. Introducción a la planificación
+
+<a id="tema-2"></a>
 
 ### 1.1 Estados de un proceso (repaso)
 
 Para entender cuándo interviene el scheduler, repasemos los estados de un proceso. Un proceso **listo** puede ejecutarse y espera un turno de CPU. Cuando el scheduler lo elige, pasa a **en ejecución**. Si tiene que esperar una operación de E/S u otro evento, pasa a **bloqueado** y vuelve a listo cuando se completa la espera. Si el scheduler lo desaloja, también vuelve a listo. Cuando finaliza, pasa a **terminado**.
 
 Los estados y sus transiciones se desarrollan en la [Teo 1, Estados e implementación de los procesos](teo1-procesos-y-threads.md#3-estados-e-implementación-de-los-procesos).
+
+<a id="tema-3"></a>
 
 ### 1.2 Scheduling, scheduler, política y algoritmo
 
@@ -33,6 +74,8 @@ El scheduler busca repartir el tiempo de CPU de manera **justa** y aprovechar lo
 
 La eficiencia también puede incluir el consumo de energía. En un teléfono, por ejemplo, el planificador puede tener en cuenta el costo energético de ejecutar una tarea en un núcleo u otro.
 
+<a id="tema-4"></a>
+
 ### 1.3 Comportamiento de los procesos
 
 Los procesos suelen alternar **ráfagas de CPU** con períodos de espera por **E/S**. Una ráfaga es el trabajo de CPU que un proceso realiza hasta que se bloquea o termina. Si vence su quantum, una misma ráfaga puede repartirse en varios turnos. El trabajo que la CPU realiza para iniciar o preparar una operación de E/S también cuenta como tiempo de CPU. Si la operación requiere esperar, el proceso pasa a **bloqueado** y la CPU queda disponible para otro proceso.
@@ -53,6 +96,8 @@ Una máquina muestra las cinco CPU al 100 %. ¿Alcanza ese dato para comprar otr
 | Hay CPU ociosas y muchas solicitudes pendientes en disco. | Medir la latencia y la cola del dispositivo antes de agregar CPU. |
 
 Para comprobar la mejora, compará el rendimiento con la misma carga. Si interesa la experiencia de un usuario, medí también el tiempo de respuesta de su solicitud.
+
+<a id="tema-5"></a>
 
 ### 1.4 Cuándo hacer scheduling
 
@@ -82,6 +127,8 @@ El algoritmo de *scheduling* puede ser **no apropiativo (Non-preemptive)** o **a
 
 > En la práctica, los schedulers modernos **combinan ambos enfoques**: usan desalojo por clock, pero también analizan la situación en cada syscall.
 
+<a id="tema-6"></a>
+
 ### 1.5 Objetivos generales de la planificación
 
 El diseño de un algoritmo de *scheduling* parte de los objetivos que debe cumplir. La **equidad**, el **cumplimiento de la política** y el **balance** son objetivos comunes a todos los entornos. En general cada categoría de algoritmos de *scheduling* tiene objetivos particulares, pero estos en particular son deseables es todos los escenarios.
@@ -94,9 +141,13 @@ Otro objetivo general es mantener ocupados todas las partes del sistema cuando s
 
 ---
 
+<a id="tema-7"></a>
+
 ## 2. Scheduling en sistemas batch
 
 En un sistema por lotes (*batch*), los trabajos se envían para que se ejecuten sin interacción con el usuario. Algunos ejemplos son el cálculo de intereses bancarios y las copias de seguridad nocturnas. Como estos trabajos pueden esperar más para recibir un turno de CPU, pueden usarse políticas sin desalojo o políticas con desalojo y quantums largos. Esto puede reducir la frecuencia de los cambios de contexto y el tiempo que la CPU dedica a ellos.
+
+<a id="tema-8"></a>
 
 ### Objetivos particulares
 
@@ -105,6 +156,8 @@ En un sistema por lotes (*batch*), los trabajos se envían para que se ejecuten 
 - **Utilización de la CPU.** Reducir el tiempo que la CPU permanece ociosa. Por ejemplo, mientras un trabajo espera una operación de E/S, la CPU puede ejecutar otro.
 
 Estos objetivos pueden entrar en contradicción. Dar preferencia a los trabajos cortos puede aumentar la cantidad de trabajos completados en una hora. Si siguen llegando trabajos cortos, los largos pueden acumular mucha espera y tener un tiempo de retorno alto.
+
+<a id="tema-9"></a>
 
 ### 2.1 FCFS — First Come, First Served (FIFO)
 
@@ -152,6 +205,8 @@ Procesos con sus tiempos de llegada y burst:
 - **Waiting time promedio:** (0 + 9 + 13) / 3 = **7.33 unidades**
 
 **Efecto convoy.** P2 y P3 tienen ráfagas más cortas y esperan a que termine P1. Si P2 y P3 necesitan iniciar una operación de E/S después de su ráfaga, el dispositivo puede quedar ocioso mientras esperan la CPU.
+
+<a id="tema-10"></a>
 
 ### 2.2 SJF — Shortest Job First (Trabajo más corto primero)
 
@@ -208,6 +263,8 @@ Notemos dos cosas del algoritmo:
 
 ---
 
+<a id="tema-11"></a>
+
 ### 2.3 SRTF — Shortest Remaining Time First (Menor tiempo restante primero)
 
 SRTF es la variante con desalojo de SJF. Elige el proceso con menos tiempo de CPU restante en su ráfaga. Si pasa a **ready** un proceso cuya ráfaga es más corta que lo que le queda al proceso en ejecución, el scheduler desaloja al actual y ejecuta el nuevo.
@@ -259,14 +316,20 @@ El mismo conjunto de procesos, pero ahora el scheduler puede desalojar si llega 
 
 ---
 
+<a id="tema-12"></a>
+
 ## 3. Scheduling en sistemas interactivos
 
 En un sistema interactivo, el usuario espera que sus acciones reciban una respuesta rápida, incluso cuando hay otras tareas en ejecución. El **desalojo** (*preemption*) permite que el planificador le quite la CPU a un proceso que sigue computando y le dé un turno a otro que está listo. Por ejemplo, una compilación puede seguir avanzando en segundo plano mientras el editor responde a las pulsaciones del teclado.
+
+<a id="tema-13"></a>
 
 ### Objetivos particulares
 
 - **Tiempo de respuesta (*response time*).** Reducir el tiempo entre una acción del usuario y la primera respuesta observable del sistema. Por ejemplo, al abrir un sitio web, importa cuánto tarda en aparecer el primer contenido.
 - **Proporcionalidad (*proportionality*).** Dar una respuesta en un tiempo acorde con el esfuerzo que el usuario espera de la tarea. Por ejemplo, cerrar una ventana debería sentirse casi inmediato, mientras que el usuario espera que exportar un video lleve más tiempo.
+
+<a id="tema-14"></a>
 
 ### 3.1 Round Robin (RR)
 
@@ -353,6 +416,8 @@ Si un proceso llega justo cuando vence un turno, en este ejemplo se lo agrega a 
 
 P2 empieza en `t = 2` y P3 en `t = 4`, dos y cuatro unidades antes que con quantum de 4, respectivamente. El diagrama pasa de 6 a 11 cambios entre procesos. Como el ejercicio supone que cada cambio cuesta cero unidades, ambos diagramas terminan en `t = 23`.
 
+<a id="tema-15"></a>
+
 ### 3.2 Scheduling por Prioridades
 
 **Idea:** asignar una **prioridad** a cada proceso. Cuando debe elegir, el scheduler toma un proceso **listo** de la prioridad más alta.
@@ -420,6 +485,8 @@ Todos llegan en t=0. Orden de ejecución por prioridad: P2(1) → P5(2) → P1(3
 - **Waiting time promedio:** (6 + 0 + 16 + 18 + 1) / 5 = **8.2 unidades**
 
 **Observación:** P3 y P4 (baja prioridad) tienen tiempos de espera muy altos. Si continuamente llegaran procesos de alta prioridad, nunca ejecutarían → inanición.
+
+<a id="tema-16"></a>
 
 ### 3.3 Múltiples colas con realimentación (Multilevel Feedback Queue, MLFQ)
 
@@ -491,6 +558,8 @@ Cola 4: quantum = 8  ← procesos de cómputo largo
 
 ---
 
+<a id="tema-17"></a>
+
 ## 4. Scheduling en sistemas de tiempo real
 
 En los **sistemas de tiempo real** (*real-time*), las tareas tienen plazos (*deadlines*). Es tentador pensar que el **desalojo** siempre hace falta para cumplirlos. Sin embargo, en un sistema dedicado, las tareas se conocen de antemano y pueden diseñarse para hacer un trabajo breve y bloquearse. Por ejemplo, una tarea puede leer un sensor, actualizar un controlador y esperar hasta la próxima lectura. Una política sin desalojo puede ser suficiente si todas las tareas cumplen sus plazos aun cuando deban esperar a que otra libere la CPU.
@@ -516,10 +585,14 @@ Por último, podemos clasificar los algoritmos de planificación de tiempo real 
 1. **Estáticos:** fijan el plan antes de que el sistema comience a ejecutarse, a partir de información conocida de antemano, como los tiempos de ejecución y los plazos.
 2. **Dinámicos:** toman decisiones durante la ejecución. Por ejemplo, EDF puede cambiar qué instancia ejecuta cuando queda lista otra con un plazo más próximo.
 
+<a id="tema-18"></a>
+
 ### Objetivos particulares
 
 - **Cumplir los plazos.** Si un resultado llega tarde, puede perder utilidad. Según la aplicación, el sistema puede descartar ese resultado o decidir si vale la pena seguir ejecutando la instancia.
 - **Previsibilidad.** Buscamos que las tareas respondan con regularidad. Por ejemplo, una tarea de audio debe entregar bloques a intervalos regulares para evitar cortes en la reproducción.
+
+<a id="tema-19"></a>
 
 ### 4.1 Earliest Deadline First (EDF)
 
@@ -553,6 +626,8 @@ Por último, podemos clasificar los algoritmos de planificación de tiempo real 
 
 ---
 
+<a id="tema-20"></a>
+
 ## 5. Política y mecanismo
 
 Hasta aquí vimos cómo el *scheduler* decide qué proceso recibe la **CPU**. A veces, un proceso tiene varios hijos bajo su control y sabe que el trabajo de uno de ellos es más urgente que el de los demás. Si el scheduler desconoce esa información, puede elegir un orden que retrase el trabajo más urgente.
@@ -561,7 +636,11 @@ Una forma de resolverlo es separar el **mecanismo de scheduling** de la **polít
 
 ---
 
+<a id="tema-21"></a>
+
 ## 6. Temas complementarios
+
+<a id="tema-22"></a>
 
 ### 6.1 Scheduling en multiprocesadores (SMP)
 
@@ -580,6 +659,8 @@ En sistemas con múltiples CPUs, el scheduling es un problema diferente.
 **Balanceo de carga:**
 - **Push migration:** un proceso periódicamente verifica la carga y *empuja* procesos desde CPUs sobrecargadas a CPUs ociosas
 - **Pull migration:** una CPU ociosa *jala* un proceso de una CPU ocupada
+
+<a id="tema-23"></a>
 
 ### 6.2 NUMA — Non-Uniform Memory Access
 
@@ -602,6 +683,8 @@ En sistemas con múltiples procesadores, la memoria puede no ser uniforme:
 - Cada CPU accede a su memoria local **rápido**
 - El acceso a la memoria de otra CPU es **más lento**
 - El scheduler debe tener en cuenta dónde vive la memoria de cada proceso y asignarlo a la CPU correcta
+
+<a id="tema-24"></a>
 
 ### 6.3 El planificador CFS de Linux
 
@@ -639,6 +722,8 @@ Los procesos listos se organizan en un **árbol rojo-negro** (balanced binary se
 3. Eventualmente, otro proceso tiene menor `vruntime` → context switch
 4. Los procesos con alta prioridad tienen su `vruntime` incrementado más lento (reciben más CPU)
 
+<a id="tema-25"></a>
+
 ### 6.4 Consideraciones Prácticas
 
 **Fairness: ¿entre procesos o usuarios?**
@@ -667,7 +752,11 @@ Si un proceso consume mucha CPU, ¿lo priorizo (tiene trabajo) o lo castigo (est
 
 ---
 
+<a id="tema-26"></a>
+
 ## 7. Comparación de algoritmos y fórmulas
+
+<a id="tema-27"></a>
 
 ### 7.1 Comparación de algoritmos
 
@@ -692,6 +781,8 @@ Usando el ejemplo: P1(burst=10), P2(burst=5), P3(burst=8), todos con llegada ≈
 | **Round Robin** | Sí | No | Medio | Sistemas interactivos, tiempo compartido |
 | **Múlt. Colas** | Sí | Posible | Medio-alto | Sistemas de propósito general |
 | **EDF** | Sí | No | Alto | Tiempo real |
+
+<a id="tema-28"></a>
 
 ### 7.2 Resumen de fórmulas
 
@@ -718,6 +809,8 @@ Para comparar algoritmos usaremos:
 
 ---
 
+<a id="tema-29"></a>
+
 ## Resumen General
 
 | Concepto | Descripción |
@@ -737,6 +830,8 @@ Para comparar algoritmos usaremos:
 | **CFS** | Completely Fair Scheduler de Linux, usa árbol rojo-negro con vruntime |
 
 ---
+
+<a id="tema-30"></a>
 
 ## Referencias
 

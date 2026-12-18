@@ -4,13 +4,47 @@
 
 ---
 
+## Índice de temas
+
+- [1. Virtualización](#tema-1)
+  - [1.1 Definición de virtualización](#tema-2)
+  - [1.2 Propiedades de un VMM](#tema-3)
+  - [1.3 Simulación y emulación de hardware](#tema-4)
+  - [1.4 Virtualización asistida por hardware](#tema-5)
+  - [1.5 Virtualización de memoria (EPT y NPT)](#tema-6)
+  - [1.6 Desafíos de la virtualización](#tema-7)
+  - [1.7 Escenarios de uso](#tema-8)
+- [2. Contenedores](#tema-9)
+  - [2.1 Arquitectura de ejecución de contenedores](#tema-10)
+  - [2.3 Namespaces: Aislamiento](#tema-11)
+  - [2.4 Cgroups: Control de recursos](#tema-12)
+  - [2.5 Sistema de archivos](#tema-13)
+  - [2.6 Aislamiento y seguridad](#tema-14)
+  - [2.7 Ejercicio de final sobre aislamiento y privilegios](#tema-15)
+- [3. Cloud](#tema-16)
+  - [3.1 ¿Qué es Cloud Computing?](#tema-17)
+  - [3.2 Modelos de servicio](#tema-18)
+  - [3.3 Modelos de despliegue](#tema-19)
+  - [3.4 Seguridad y confianza](#tema-20)
+  - [3.5 Mecanismos de hardware de los TEE](#tema-21)
+  - [3.6 Ejercicio de final sobre una clave privada en un TEE](#tema-22)
+  - [3.7 Atestación remota (Remote Attestation)](#tema-23)
+
+---
+
+<a id="tema-1"></a>
+
 ## 1. Virtualización
+
+<a id="tema-2"></a>
 
 ### 1.1 Definición de virtualización
 
 La **virtualización** permite presentar un conjunto de recursos físicos como varias copias lógicas. Así, una computadora física puede realizar el trabajo de varias máquinas independientes.
 
 Entre sus objetivos se encuentran la portabilidad (como en la máquina virtual de Java), la simulación y las pruebas, el aislamiento, el particionamiento del hardware y la **consolidación** (*consolidation*) de varios servicios en un mismo equipo. La migración de máquinas virtuales entre equipos permite mantener el servicio durante tareas de mantenimiento y reducir el impacto de fallas de hardware.
+
+<a id="tema-3"></a>
 
 ### 1.2 Propiedades de un VMM
 
@@ -21,6 +55,8 @@ Un **monitor de máquinas virtuales** (*Virtual Machine Monitor*, VMM) o **hiper
 * **Eficiencia (*efficiency*):** la mayor parte de las instrucciones debe ejecutarse directamente en el procesador, sin intervención del hipervisor.
 
 La eficiencia permite distinguir la virtualización clásica de la emulación puramente interpretada.
+
+<a id="tema-4"></a>
 
 ### 1.3 Simulación y emulación de hardware
 
@@ -38,6 +74,8 @@ Interpretar cada instrucción puede ser muy lento. También es posible simular i
 * **Entrada y salida:** el VMM actúa como intermediario (*proxy*). Recibe las operaciones dirigidas a un dispositivo virtual y las deriva a un dispositivo físico o a una implementación emulada.
 
 Este enfoque puede mejorar el rendimiento de la CPU, aunque la intermediación agrega un costo a la E/S. En el esquema presentado en la teórica, tanto el kernel huésped como sus aplicaciones se ejecutan en modo usuario del anfitrión. El VMM debe mantener la separación de privilegios entre ambos y entregar las interrupciones al huésped.
+
+<a id="tema-5"></a>
 
 ### 1.4 Virtualización asistida por hardware
 
@@ -68,6 +106,8 @@ La **Virtual Machine Control Structure (VMCS)** es una estructura en memoria que
 2. Si ocurre un evento configurado para ser interceptado, como un acceso a determinado puerto de E/S, el procesador realiza una **VM exit**. Guarda el estado correspondiente del huésped, carga el del anfitrión y transfiere el control al VMM.
 3. El VMM consulta el motivo de la salida y decide cómo tratar el evento. Por ejemplo, puede emular la operación de E/S y reanudar la VM.
 
+<a id="tema-6"></a>
+
 ### 1.5 Virtualización de memoria (EPT y NPT)
 
 El SO huésped administra sus propias tablas de páginas. Las direcciones que considera físicas pertenecen a la VM, por lo que el procesador debe traducirlas una segunda vez para acceder a la memoria real.
@@ -77,11 +117,15 @@ El SO huésped administra sus propias tablas de páginas. Las direcciones que co
 
 Intel **EPT** (*Extended Page Tables*) y AMD **NPT** (*Nested Page Tables*) implementan la segunda etapa con asistencia de hardware. El procesador combina ambas traducciones y la **TLB** permite reutilizar traducciones recientes para reducir el costo de los accesos.
 
+<a id="tema-7"></a>
+
 ### 1.6 Desafíos de la virtualización
 
 * **E/S de disco:** el kernel y el sistema de archivos del huésped optimizan los accesos según el disco virtual que observan. El orden de las operaciones puede cambiar al combinarse con las solicitudes de otras VM en el dispositivo físico.
 * **Picos de carga:** si varias VM demandan CPU al mismo tiempo, compiten por los procesadores físicos y pueden sufrir demoras.
 * **Punto único de falla:** una falla del equipo físico puede afectar a todas las VM alojadas en él. En cambio, el aislamiento permite que una falla del SO de una VM quede contenida en ella.
+
+<a id="tema-8"></a>
 
 ### 1.7 Escenarios de uso
 
@@ -92,6 +136,8 @@ Intel **EPT** (*Extended Page Tables*) y AMD **NPT** (*Nested Page Tables*) impl
 La consolidación puede reducir costos si el ahorro en equipos y mantenimiento compensa los recursos necesarios para virtualizar y mantener la disponibilidad del servicio.
 
 ---
+
+<a id="tema-9"></a>
 
 ## 2. Contenedores
 
@@ -115,6 +161,8 @@ En Linux, los contenedores se apoyan fundamentalmente en tres mecanismos:
 - Cgroups: control y limitación del consumo de recursos.
 - Layered File System: almacenamiento eficiente mediante capas reutilizables.
 
+<a id="tema-10"></a>
+
 ### 2.1 Arquitectura de ejecución de contenedores
 
 La ejecución de un contenedor en Docker involucra una serie de componentes que delegan responsabilidades entre sí.
@@ -128,6 +176,8 @@ Docker CLI → dockerd → containerd → runc
 
 Existen otras herramientas de gestión, como Podman, que permiten ejecutar contenedores sin depender de un demonio central. Distintas herramientas pueden compartir estándares y runtimes compatibles con OCI.
 
+
+<a id="tema-11"></a>
 
 ### 2.3 Namespaces: Aislamiento
 
@@ -145,6 +195,8 @@ Linux provee los siguientes namespaces:
 * **USER:** privilegios y UID/GID
 * **TIME:** permite aplicar desfases a los relojes `CLOCK_MONOTONIC` y `CLOCK_BOOTTIME` sin modificar la hora del sistema (`CLOCK_REALTIME`).
 
+<a id="tema-12"></a>
+
 ### 2.4 Cgroups: Control de recursos
 
 Un **cgroup (Control Group)** es un mecanismo del kernel de Linux que permite agrupar procesos para controlar, limitar y contabilizar el consumo de recursos del sistema de manera colectiva.
@@ -161,6 +213,8 @@ Los cgroups se organizan de manera jerárquica, de modo que las restricciones de
 Por ejemplo, si un contenedor tiene asignado un cgroup con un límite de 2 GB de RAM, todos los procesos que pertenecen a dicho grupo comparten ese límite en conjunto.
 
 Su objetivo es evitar que un contenedor monopolice los recursos físicos del anfitrión y perjudique al resto de los contenedores.
+
+<a id="tema-13"></a>
 
 ### 2.5 Sistema de archivos
 
@@ -194,11 +248,15 @@ Es un estándar abierto para contenedores. Sus siglas vienen de **Open Container
 
 * **OCI Runtime Spec:** Define el formato del comportamiento estándar del runtime.
 
+<a id="tema-14"></a>
+
 ### 2.6 Aislamiento y seguridad
 
 Como dijimos antes, los contenedores **comparten el kernel del anfitrión**; no ejecutan un kernel propio, por eso utilizan los namespaces para aislar la visión de recursos y los cgroups permiten contabilizar y limitar el consumo.
 
 Utilizando las **Capabilities**, **seccomp** y **SELinux/AppArmor** reducimos los privilegios y accesos disponibles. El aislamiento depende del kernel y de la configuración. Hay que tener en cuenta que un contenedor privilegiado amplía la superficie de ataque. Una vulnerabilidad del kernel puede permitir un **container escape** y afectar al anfitrión.
+
+<a id="tema-15"></a>
 
 ### 2.7 Ejercicio de final sobre aislamiento y privilegios
 
@@ -214,7 +272,11 @@ Un atacante controla un proceso tras un desbordamiento de búfer. Para estimar e
 
 ---
 
+<a id="tema-16"></a>
+
 ## 3. Cloud
+
+<a id="tema-17"></a>
 
 ### 3.1 ¿Qué es Cloud Computing?
 
@@ -228,6 +290,8 @@ La **virtualización** permite repartir los recursos de un servidor físico entr
 * **Recursos compartidos:** Varios clientes pueden usar el mismo hardware. El proveedor debe mantener aislados sus entornos.
 * **Disponibilidad:** La redundancia ayuda a mantener el servicio ante fallas. El acuerdo de nivel de servicio (**SLA**) puede especificar qué disponibilidad se compromete a ofrecer el proveedor.
 
+<a id="tema-18"></a>
+
 ### 3.2 Modelos de servicio
 
 Los modelos se distinguen por **qué administra el proveedor y qué queda a cargo del usuario**.
@@ -240,6 +304,8 @@ Los modelos se distinguen por **qué administra el proveedor y qué queda a carg
 
 Al pasar de **IaaS a PaaS y de PaaS a SaaS**, el usuario delega más tareas de administración y tiene menos control sobre la infraestructura.
 
+<a id="tema-19"></a>
+
 ### 3.3 Modelos de despliegue
 
 Los modelos de despliegue indican **quién puede usar la infraestructura y cómo se combinan las nubes**.
@@ -249,11 +315,15 @@ Los modelos de despliegue indican **quién puede usar la infraestructura y cómo
 * **Comunitaria:** Varias organizaciones con necesidades comunes comparten la infraestructura.
 * **Híbrida:** Integra dos o más nubes distintas, por ejemplo, una privada y una pública.
 
+<a id="tema-20"></a>
+
 ### 3.4 Seguridad y confianza
 
 Cuando ejecutamos una aplicación en infraestructura de terceros, ¿cómo protegemos nuestros datos mientras se procesan si tampoco confiamos plenamente en el proveedor?
 
 Los **Trusted Execution Environments (TEE)** usan mecanismos generalmente respaldados por hardware para proteger la confidencialidad y/o la integridad del código y los datos durante la ejecución. El grado de protección frente al SO o al hipervisor depende de la implementación.
+
+<a id="tema-21"></a>
 
 ### 3.5 Mecanismos de hardware de los TEE
 
@@ -264,6 +334,8 @@ La diferencia principal entre las implementaciones es **qué parte del sistema a
 * **ARM TrustZone:** Divide el sistema en un **mundo normal** y un **mundo seguro**. El hardware controla el acceso a la memoria y a los periféricos según el mundo desde el que se accede. Por ejemplo, Android puede pedirle al mundo seguro que use una clave sin tener acceso directo a ella.
 
 En dispositivos móviles también encontramos **Apple Secure Enclave**, un coprocesador dedicado que protege claves privadas y datos biométricos utilizados por Face ID y Touch ID.
+
+<a id="tema-22"></a>
 
 ### 3.6 Ejercicio de final sobre una clave privada en un TEE
 
@@ -277,6 +349,8 @@ Proceso  ◄── firma resultante ───  TEE
 * **¿Puede extraer la clave?** No. La operación devuelve la firma y la clave permanece dentro del TEE.
 * **¿Puede firmar documentos?** Sí, dentro de lo que permita la interfaz. Si cada firma exige una confirmación independiente del usuario, controlar el proceso por sí solo puede resultar insuficiente.
 * **¿Puede reemplazar la clave?** No con el permiso de firma. Habría que comprobar si también tiene autorización para administrar claves.
+
+<a id="tema-23"></a>
 
 ### 3.7 Atestación remota (Remote Attestation)
 

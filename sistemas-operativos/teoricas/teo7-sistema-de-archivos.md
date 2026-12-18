@@ -4,6 +4,77 @@
 
 ---
 
+## Índice de temas
+
+- [1. Proceso de Booteo](#tema-1)
+  - [1.1 MBR (Master Boot Record)](#tema-2)
+  - [1.2 GPT (GUID Partition Table)](#tema-3)
+  - [1.3 GRUB (GRand Unified Bootloader)](#tema-4)
+- [2. Sistema de Archivos](#tema-5)
+  - [2.1 Responsabilidades del File System.](#tema-6)
+  - [2.2 Nomenclatura de archivos.](#tema-7)
+  - [2.3 Aspectos importantes a tener en cuenta.](#tema-8)
+- [3. Archivos](#tema-9)
+  - [3.1 ¿Qué es un archivo?](#tema-10)
+  - [3.2 Estructura de archivos](#tema-11)
+  - [3.3 Tipos de archivos](#tema-12)
+  - [3.4 Acceso a archivos](#tema-13)
+  - [3.5 Atributos de los archivos](#tema-14)
+  - [3.6 Operaciones sobre archivos](#tema-15)
+- [4. Directorios](#tema-16)
+  - [4.1 Sistema de directorios de un solo nivel](#tema-17)
+  - [4.2 Sistema de directorios jerárquico](#tema-18)
+  - [4.3 Nombres de rutas](#tema-19)
+  - [4.4 Operaciones sobre directorios](#tema-20)
+  - [4.5 Archivos compartidos y enlaces](#tema-21)
+- [5. Implementación de Archivos](#tema-22)
+  - [5.1 Esquema 1: Bloques contiguos](#tema-23)
+  - [5.2 Esquema 2: Lista enlazada de bloques](#tema-24)
+  - [5.3 Esquema 3: Tabla de asignación de archivos (FAT)](#tema-25)
+  - [5.4 Esquema 4: I-Nodes](#tema-26)
+- [6. Implementación de Directorios](#tema-27)
+  - [6.1 Mapeo de entradas](#tema-28)
+  - [6.2 Estructura en bloques](#tema-29)
+  - [6.3 Nombres de longitud variable](#tema-30)
+  - [6.4 Directorio raíz y resolución de rutas](#tema-31)
+  - [6.5 Entradas especiales de navegación](#tema-32)
+  - [6.6 Búsqueda de entradas](#tema-33)
+- [7. Gestión del Espacio en Disco](#tema-34)
+  - [7.1 Tamaño de bloque](#tema-35)
+  - [7.2 Fragmentación interna y aprovechamiento del espacio](#tema-36)
+  - [7.3 Administración de bloques libres](#tema-37)
+  - [7.4 Cuotas de disco](#tema-38)
+- [8. Estructura Interna: Ext2](#tema-39)
+- [9. Punto de Montaje](#tema-40)
+- [10. NFS y el Virtual File System](#tema-41)
+  - [10.1 Virtual File System (VFS)](#tema-42)
+  - [10.2 Del nombre del archivo a la lectura](#tema-43)
+  - [10.3 Network File System (NFS)](#tema-44)
+- [11. Caché](#tema-45)
+  - [11.1 Lectura y reemplazo de bloques](#tema-46)
+  - [11.2 Políticas de escritura](#tema-47)
+  - [11.3 Caché unificada](#tema-48)
+- [12. Consistencia](#tema-49)
+  - [12.1 Verificación con fsck](#tema-50)
+  - [12.2 Consistencia de los bloques](#tema-51)
+  - [12.3 Consistencia de los directorios y los i-nodos](#tema-52)
+  - [12.4 Alternativas a la verificación completa](#tema-53)
+- [13. Journaling](#tema-54)
+  - [13.1 La naturaleza del problema: eliminación de un archivo](#tema-55)
+  - [13.2 Cómo funciona el Journaling](#tema-56)
+  - [13.3 Idempotencia](#tema-57)
+- [14. Rendimiento del Sistema de Archivos](#tema-58)
+  - [14.1 Lectura anticipada de bloques](#tema-59)
+  - [14.2 Ubicación de los bloques en discos rígidos](#tema-60)
+  - [14.3 Rendimiento y consistencia](#tema-61)
+- [15. LVM (Logical Volume Management)](#tema-62)
+  - [15.1 Cómo organizar los discos de un volumen redundante](#tema-63)
+- [Resumen](#tema-64)
+
+---
+
+<a id="tema-1"></a>
+
 ## 1. Proceso de Booteo
 
 El **booteo** o arranque abarca desde el encendido del equipo hasta que el sistema está listo para usarse.
@@ -14,13 +85,19 @@ El **booteo** o arranque abarca desde el encendido del equipo hasta que el siste
 4. **El proceso init** (por ejemplo, systemd) inicia los servicios del sistema.
 5. **Login** permite que el usuario inicie sesión.
 
+<a id="tema-2"></a>
+
 ### 1.1 MBR (Master Boot Record)
 
 Es un esquema de particionado tradicional asociado a **BIOS** (*Basic Input/Output System*). El primer sector del disco contiene el código de arranque y la tabla de particiones. Admite hasta cuatro particiones primarias. Una de ellas puede ser extendida y contener particiones lógicas. Con sectores lógicos de 512 bytes, se pueden direccionar aproximadamente 2 TB.
 
+<a id="tema-3"></a>
+
 ### 1.2 GPT (GUID Partition Table)
 
 Es un esquema de particionado asociado a **UEFI** (*Unified Extensible Firmware Interface*). Admite discos y particiones de mayor tamaño que MBR. Una configuración habitual permite hasta 128 particiones.
+
+<a id="tema-4"></a>
 
 ### 1.3 GRUB (GRand Unified Bootloader)
 
@@ -28,11 +105,15 @@ Es un esquema de particionado asociado a **UEFI** (*Unified Extensible Firmware 
 
 ---
 
+<a id="tema-5"></a>
+
 ## 2. Sistema de Archivos
 
 Para administrar los archivos, el kernel incluye un módulo encargado de organizar la información en disco: el **sistema de archivos** o *file system*.
 
 Algunos sistemas operativos soportan solo uno (por ejemplo, DOS solo soporta FAT), mientras que otros admiten varios (Windows soporta FAT, FAT32, NTFS, entre otros). En los Unix modernos, el soporte suele venir incluido para varios sistemas de archivos y, mediante módulos dinámicos de kernel, puede extenderse a casi cualquiera.
+
+<a id="tema-6"></a>
 
 ### 2.1 Responsabilidades del File System.
 
@@ -42,6 +123,8 @@ Una de las responsabilidades más elementales es definir cómo se organizan lóg
 - **Organización externa:** cómo se ordenan los archivos entre sí. Hoy en día todos los sistemas de archivos soportan el concepto de **directorios**, lo que da lugar a una organización jerárquica con forma de árbol.
 
 La mayoría también soporta la noción de **link**: un alias o nombre alternativo que apunta al mismo archivo. En Linux, se crean con el comando `ln`.
+
+<a id="tema-7"></a>
 
 ### 2.2 Nomenclatura de archivos.
 
@@ -53,6 +136,8 @@ El sistema de archivos también determina las reglas para nombrar archivos, incl
 - Distinción o no entre mayúsculas y minúsculas (*case sensitivity*).
 - Si el nombre está o no prefijado por el equipo donde se encuentra.
 - Punto de montaje.
+
+<a id="tema-8"></a>
 
 ### 2.3 Aspectos importantes a tener en cuenta.
 
@@ -66,7 +151,11 @@ Las respuestas a estas preguntas determinan las características del **FS**, esp
 
 ---
 
+<a id="tema-9"></a>
+
 ## 3. Archivos
+
+<a id="tema-10"></a>
 
 ### 3.1 ¿Qué es un archivo?
 
@@ -78,6 +167,8 @@ Un archivo es un mecanismo de abstracción con nombre de información relacionad
 
 Además de almacenar información, los archivos son de propósito tan general que su uso se ha extendido más allá de sus límites originales. Por ejemplo, Unix, Linux y algunos otros sistemas operativos proporcionan un sistema de archivos **proc** que utiliza interfaces de sistema de archivos para brindar acceso a información del sistema en tiempo real.
 
+<a id="tema-11"></a>
+
 ### 3.2 Estructura de archivos
 
 Los archivos se pueden estructurar de varias maneras tenemos tres grandes posibilidades:
@@ -87,6 +178,8 @@ Los archivos se pueden estructurar de varias maneras tenemos tres grandes posibi
 2. **Secuencia de registros:** en este modelo, un archivo es una secuencia de registros de longitud fija, cada uno con alguna estructura interna, la idea central es que la operación de lectura devuelve un registro y la de escritura crea o sobreescribe un registro.
 
 3. **Árbol de registros ordenados por claves:** la estructura consiste en un **árbol de registros** de longitud variable, cada uno contiene un campo **key** es una posición fija del registro, la operación clave aquí es obtener el registro con una cierta clave, al estar ordenado la búsqueda es eficiente.
+
+<a id="tema-12"></a>
 
 ### 3.3 Tipos de archivos
 
@@ -101,6 +194,8 @@ En el caso particular de **UNIX** tenemos archivos especiales como:
 
 * **Block special files:** su uso más común es para modelar discos.
 
+<a id="tema-13"></a>
+
 ### 3.4 Acceso a archivos
 
 Los primeros sistemas operativos tenían un solo tipo de acceso el cual era **acceso secuencial**, en estos sistemas, un proceso podía leer todos los bytes o registros de un archivo en orden, comenzando desde el principio, estos podían rebobinarse de manera que se podían leer muchas veces eran conveniente en almacenamiento de cinta magnética.
@@ -109,6 +204,8 @@ Luego surgieron los **archivos de acceso aleatorio** que resultaban convenientes
 
 Se pueden usar dos métodos para especificar dónde comenzar a leer. En el primero, cada operación de lectura indica la posición desde donde empezar a leer, luego tenemos la operación especial `seek`, para establecer la posición actual.
 
+
+<a id="tema-14"></a>
 
 ### 3.5 Atributos de los archivos
 
@@ -123,6 +220,8 @@ Cuando hablamos de metadata, en general se incluyen los i-nodos (o la estructura
 - Flags.
 - Conteo de referencias.
 - CRC o similar.
+
+<a id="tema-15"></a>
 
 ### 3.6 Operaciones sobre archivos
 
@@ -146,16 +245,22 @@ Por ejemplo, si un archivo contiene `ABCDE` y usamos `seek` para ubicarnos en la
 
 ---
 
+<a id="tema-16"></a>
+
 ## 4. Directorios
 
 Para llevar a cabo el registro de archivos, los file systems normalmente tienen directorios o carpetas, los cuales en si mismos son archivos.
 
+
+<a id="tema-17"></a>
 
 ### 4.1 Sistema de directorios de un solo nivel
 
 La forma más simple de sistema de directorios es tener un único directorio que contenga todos los archivos, a este se lo llama **root directory**, eran comunes en las primeras computadores debido a que había un único usuario.
 
 Las ventajas de este esquema son su simplicidad y la capacidad de localizar archivos rápidamente, a veces se suele utilizar en dispositivos embebidos simples como cámaras digitales y algunos reproductores de música.
+
+<a id="tema-18"></a>
 
 ### 4.2 Sistema de directorios jerárquico
 
@@ -171,6 +276,8 @@ Además de facilitar la organización, esta jerarquía permite que dos archivos 
 
 Con este enfoque podemos tener tantos directorios como queramos formando un árbol de directorios
 
+<a id="tema-19"></a>
+
 ### 4.3 Nombres de rutas
 
 Cuando tenemos un file system organizado como un árbol de directorios, se necesita alguna forma de especificar nombres de archivo. Comúnmente se usan dos métodos diferentes
@@ -182,6 +289,8 @@ Cuando tenemos un file system organizado como un árbol de directorios, se neces
     * **MULTICS:** `>usr>martin>apuntes.txt`
 
 2. **Nombre de ruta relativo:** este se usa en conjunto con el concepto de **working directory**, un usuario puede designar un directorio como el current working, en cuyo caso todos los path names que no comiencen desde el root directory se toman relativos al working directory. Por ejemplo si el current directory es `usr/martin`, entonces `usr/martin/apuntes.txt` puede referirse simplemente como `apuntes.txt`
+
+<a id="tema-20"></a>
 
 ### 4.4 Operaciones sobre directorios
 
@@ -196,6 +305,8 @@ Las operaciones para gestionar directorios varían más entre sistemas operativo
 7. **Link** (`link`) crea una nueva entrada de directorio que apunta al mismo **i-nodo** que un archivo existente. Este **enlace físico** (*hard link*) incrementa el contador de enlaces del i-nodo y permite acceder al mismo archivo desde distintas rutas.
 8. **Unlink** (`unlink`) elimina la entrada indicada por la ruta y decrementa el contador de enlaces del i-nodo. Las demás rutas que apuntan al mismo i-nodo siguen siendo válidas. El espacio se libera cuando ya no quedan enlaces físicos ni procesos que mantengan el archivo abierto. En UNIX, esta es la operación que se usa para eliminar archivos.
 
+<a id="tema-21"></a>
+
 ### 4.5 Archivos compartidos y enlaces
 
 Los **enlaces** permiten acceder a un mismo archivo desde distintas rutas sin duplicar sus datos. La diferencia entre los dos tipos de enlace está en qué se guarda al crearlos.
@@ -207,9 +318,13 @@ Con enlaces físicos a archivos regulares, varios directorios pueden apuntar al 
 
 ---
 
+<a id="tema-22"></a>
+
 ## 5. Implementación de Archivos
 
 Para el **FS**, un archivo es esencialmente una **lista de bloques de datos más sus metadatos**. La pregunta clave es: ¿cómo organizamos esos bloques en el disco? A lo largo del tiempo surgieron distintos esquemas, cada uno intentando mejorar las limitaciones del anterior.
+
+<a id="tema-23"></a>
 
 ### 5.1 Esquema 1: Bloques contiguos
 
@@ -229,6 +344,8 @@ La idea más simple es almacenar todos los bloques de un archivo de forma contig
 
 Por estas razones, este esquema no se usa en sistemas de archivos modernos.
 
+<a id="tema-24"></a>
+
 ### 5.2 Esquema 2: Lista enlazada de bloques
 
 Para resolver los problemas anteriores, se pueden organizar los bloques como una **lista enlazada**: cada bloque contiene los datos y un puntero al siguiente bloque del archivo.
@@ -239,6 +356,8 @@ Para resolver los problemas anteriores, se pueden organizar los bloques como una
 
 - Las **lecturas aleatorias son muy lentas**: para acceder al bloque N hay que recorrer todos los anteriores uno por uno, lo que implica una complejidad O(n).
 - Se **desperdicia espacio** en cada bloque, ya que parte de él debe reservarse para almacenar el puntero al siguiente.
+
+<a id="tema-25"></a>
 
 ### 5.3 Esquema 3: Tabla de asignación de archivos (FAT)
 
@@ -269,6 +388,8 @@ Para leer el archivo A, el FS consulta la tabla: empieza en el bloque 1, que apu
 
 Por ejemplo con un 1 TB de disco y un tamaño de bloque de 1 KB, la tabla ocupa 4 GB en memoria **RAM**
 
+<a id="tema-26"></a>
+
 ### 5.4 Esquema 4: I-Nodes
 
 Este es el método que emplea Unix. La idea central es asociar a cada archivo una estructura llamada **i-node** (*index node*), que cumple dos funciones: almacena los **atributos** del archivo (permisos, propietario, tamaño, fechas, etc.) y guarda las **direcciones de disco** de sus bloques de datos.
@@ -292,9 +413,13 @@ La solución es precisamente el esquema de indirección descrito arriba: en luga
 
 ---
 
+<a id="tema-27"></a>
+
 ## 6. Implementación de Directorios
 
 Al abrir un archivo, el sistema operativo recorre la ruta que recibió hasta localizar sus datos. La función de un directorio es **asociar cada nombre con la información necesaria para localizar el archivo o subdirectorio correspondiente**.
+
+<a id="tema-28"></a>
 
 ### 6.1 Mapeo de entradas
 
@@ -302,13 +427,19 @@ La información que acompaña al nombre depende del esquema de asignación. Con 
 
 El nombre se guarda en el directorio. El i-nodo contiene los atributos del archivo y las referencias a sus bloques de datos. Por eso, dos entradas con nombres distintos pueden apuntar al mismo i-nodo y compartir los mismos datos y atributos. Así se implementan los **enlaces físicos** (*hard links*).
 
+<a id="tema-29"></a>
+
 ### 6.2 Estructura en bloques
 
 Un directorio tiene su propio i-nodo. Sus bloques de datos contienen una lista de entradas, una por cada nombre que figura en ese directorio. Cada entrada guarda el **número** del i-nodo correspondiente. En Ext2, el sistema usa ese número para localizar el i-nodo en la tabla de su grupo de bloques.
 
+<a id="tema-30"></a>
+
 ### 6.3 Nombres de longitud variable
 
 Reservar en cada entrada el espacio máximo permitido para un nombre desperdicia espacio cuando los nombres son cortos. Una solución es usar entradas de longitud variable. En Ext2, la **longitud del nombre** indica cuántos bytes ocupa el nombre y la **longitud de la entrada** indica cuánto hay que avanzar para llegar a la siguiente.
+
+<a id="tema-31"></a>
 
 ### 6.4 Directorio raíz y resolución de rutas
 
@@ -321,10 +452,14 @@ El sistema de archivos reserva un i-nodo para el **directorio raíz**. En Ext2 e
 
 Para una ruta relativa, el recorrido normalmente empieza en el directorio de trabajo del proceso.
 
+<a id="tema-32"></a>
+
 ### 6.5 Entradas especiales de navegación
 
 - `.` hace referencia al propio directorio.
 - `..` hace referencia al directorio padre. En la raíz del árbol, `..` apunta a la propia raíz.
+
+<a id="tema-33"></a>
 
 ### 6.6 Búsqueda de entradas
 
@@ -334,9 +469,13 @@ En directorios grandes se puede acelerar la búsqueda con una **tabla hash**. Un
 
 ---
 
+<a id="tema-34"></a>
+
 ## 7. Gestión del Espacio en Disco
 
 Un archivo puede almacenarse en un espacio contiguo o dividirse en **bloques de tamaño fijo** que no necesitan ser adyacentes. Si un archivo contiguo crece y no hay espacio libre a continuación, puede ser necesario moverlo entero. Para evitar ese costo, la mayoría de los sistemas de archivos usa bloques. La elección es similar a la que se plantea en la gestión de memoria entre **segmentación** y **paginación**.
+
+<a id="tema-35"></a>
 
 ### 7.1 Tamaño de bloque
 
@@ -345,11 +484,15 @@ El **bloque** es la unidad de asignación de espacio que usa el sistema de archi
 - Con **bloques grandes**, se necesitan menos bloques para almacenar un archivo del mismo tamaño. Esto reduce la cantidad de referencias que hay que administrar y puede favorecer las transferencias secuenciales.
 - Con **bloques pequeños**, se aprovecha mejor el espacio cuando predominan los archivos chicos, a costa de administrar más bloques para los archivos grandes.
 
+<a id="tema-36"></a>
+
 ### 7.2 Fragmentación interna y aprovechamiento del espacio
 
 Cuando el sistema asigna bloques completos, el último bloque de un archivo puede quedar parcialmente vacío. Ese espacio está asignado al archivo y no se puede usar para otro. A este desperdicio se lo llama **fragmentación interna**.
 
 Si el tamaño de bloque es de 4 KiB, un archivo de 10 KiB necesita 3 bloques. Ocupa 12 KiB en disco y deja 2 KiB sin utilizar en el último bloque. Si el tamaño del archivo es múltiplo del tamaño de bloque, no hay desperdicio en ese bloque.
+
+<a id="tema-37"></a>
 
 ### 7.3 Administración de bloques libres
 
@@ -367,6 +510,8 @@ Los propios bloques libres pueden usarse para guardar la lista. Para reducir la 
 
 Cuando hay muchos bloques libres consecutivos, se puede registrar cada tramo mediante el número del primer bloque y la cantidad de bloques que lo forman. Así se evita guardar un puntero por bloque.
 
+<a id="tema-38"></a>
+
 ### 7.4 Cuotas de disco
 
 Las **cuotas de disco** permiten limitar el espacio que puede ocupar cada usuario. Al asignar nuevos bloques, el sistema de archivos comprueba si el usuario tiene espacio disponible dentro de su cuota y actualiza el consumo. Al liberar bloques, descuenta el espacio correspondiente.
@@ -374,6 +519,8 @@ Las **cuotas de disco** permiten limitar el espacio que puede ocupar cada usuari
 La comprobación y la reserva deben estar sincronizadas. Si dos procesos del mismo usuario escriben al mismo tiempo, ambos podrían consultar el mismo saldo disponible y, en conjunto, superar el límite.
 
 ---
+
+<a id="tema-39"></a>
 
 ## 8. Estructura Interna: Ext2
 
@@ -393,13 +540,19 @@ El mapa de bits de bloques ocupa un bloque y usa un bit por bloque del grupo. Co
 
 ---
 
+<a id="tema-40"></a>
+
 ## 9. Punto de Montaje
 
 Un punto de montaje es un directorio específico dentro del sistema de archivos actual sobre el cual se "conecta" o integra un sistema de archivos externo (como un disco duro, una memoria USB o una partición NVMe). Es el mecanismo que permite que distintos dispositivos de almacenamiento aparezcan como parte de un único árbol de directorios.
 
 ---
 
+<a id="tema-41"></a>
+
 ## 10. NFS y el Virtual File System
+
+<a id="tema-42"></a>
 
 ### 10.1 Virtual File System (VFS)
 
@@ -409,6 +562,8 @@ El VFS conecta dos interfaces.
 
 - **Hacia los procesos**, ofrece las operaciones habituales de la interfaz POSIX, como `open`, `read`, `write` y `lseek`.
 - **Hacia los sistemas de archivos**, define las operaciones que cada implementación debe proporcionar. El kernel usa **tablas de punteros a funciones** para invocar la implementación correspondiente a cada archivo.
+
+<a id="tema-43"></a>
 
 ### 10.2 Del nombre del archivo a la lectura
 
@@ -420,6 +575,8 @@ En el modelo de la teórica, el **v-node** representa en memoria un archivo y pe
 
 Dos aperturas independientes del mismo archivo pueden compartir el *v-node* y mantener posiciones de lectura distintas.
 
+<a id="tema-44"></a>
+
 ### 10.3 Network File System (NFS)
 
 **NFS** es un protocolo que permite montar un sistema de archivos remoto en el árbol local. Cuando el VFS deriva una operación al **cliente NFS** y este necesita consultar al servidor, el cliente usa llamadas a procedimientos remotos (*RPC*) para enviar el pedido y recibir la respuesta. La aplicación sigue usando la misma interfaz de archivos.
@@ -428,9 +585,13 @@ En el modelo presentado en la teórica, el cliente se integra con el kernel medi
 
 ---
 
+<a id="tema-45"></a>
+
 ## 11. Caché
 
 Acceder a la memoria principal es mucho más rápido que leer del disco. Por eso, el sistema operativo mantiene en RAM una **caché** con datos que espera volver a utilizar.
+
+<a id="tema-46"></a>
 
 ### 11.1 Lectura y reemplazo de bloques
 
@@ -443,6 +604,8 @@ Una implementación clásica del *buffer cache* combina dos estructuras que cump
 
 Al igual que en la paginación, también se pueden aplicar FIFO o segunda oportunidad. Si el bloque elegido está **limpio**, se puede descartar. Si está **sucio** (*dirty*), su copia en memoria tiene cambios pendientes que deben escribirse antes de reutilizar ese espacio.
 
+<a id="tema-47"></a>
+
 ### 11.2 Políticas de escritura
 
 La política de reemplazo decide **qué bloque desalojar**. La política de escritura decide **cuándo guardar los cambios en disco**. Un bloque puede escribirse y seguir en caché.
@@ -454,6 +617,8 @@ Esperar al desalojo por LRU puede dejar un bloque modificado en memoria durante 
 
 El sistema puede escribir periódicamente los bloques sucios en segundo plano. En UNIX, `sync()` solicita la escritura de los cambios pendientes del sistema de archivos en general. Si una aplicación necesita esperar a que se guarden los cambios de un archivo en particular, puede usar `fsync()` sobre su descriptor.
 
+<a id="tema-48"></a>
+
 ### 11.3 Caché unificada
 
 El **buffer cache** organiza los datos por bloques del dispositivo. El **page cache** los organiza por páginas de archivo y permite integrarlos con la gestión de memoria virtual.
@@ -462,17 +627,23 @@ Si ambas cachés son independientes, leer un archivo con `read()` y mapearlo en 
 
 ---
 
+<a id="tema-49"></a>
+
 ## 12. Consistencia
 
 El sistema de archivos puede modificar varios bloques en caché y escribirlos en disco más tarde. Si ocurre un *crash* cuando solo se guardó una parte de los cambios, los **i-nodos**, las **entradas de directorio** y el **registro de bloques libres** pueden quedar en desacuerdo. Por ejemplo, un i-nodo podría apuntar a un bloque que todavía figura como libre.
 
 Un proceso puede usar `fsync()` para pedir que se escriban en disco los datos pendientes de un archivo y sus metadatos asociados. Aun así, un fallo puede interrumpir una operación que requiere actualizar varias estructuras.
 
+<a id="tema-50"></a>
+
 ### 12.1 Verificación con fsck
 
 En UNIX, la herramienta `fsck` (*file system check*) verifica cada sistema de archivos por separado. En el esquema tradicional, un bit indica si el sistema de archivos se desmontó correctamente. Si al arrancar se detecta un cierre incorrecto, se puede ejecutar una verificación completa.
 
 El verificador compara información que el sistema de archivos mantiene en distintas estructuras. Comprueba tanto la asignación de los bloques como las referencias de los directorios a los i-nodos.
+
+<a id="tema-51"></a>
 
 ### 12.2 Consistencia de los bloques
 
@@ -496,6 +667,8 @@ El último caso es especialmente grave. Si se elimina uno de los archivos, el si
 
 Los *hard links* no generan este problema. Varias entradas de directorio apuntan al mismo i-nodo y el verificador recorre sus bloques una sola vez.
 
+<a id="tema-52"></a>
+
 ### 12.3 Consistencia de los directorios y los i-nodos
 
 El verificador recorre el árbol desde el directorio raíz y cuenta cuántas **entradas de directorio** apuntan a cada i-nodo. Dos nombres del mismo archivo cuentan como dos referencias, incluso si están en el mismo directorio. Un enlace simbólico tiene su propio i-nodo y no incrementa el contador del destino.
@@ -507,6 +680,8 @@ Para cada archivo regular, `fsck` compara el resultado con el **contador de enla
 
 En ambos casos, una vez verificadas las entradas, se corrige el contador del i-nodo para que coincida con la cantidad de referencias válidas.
 
+<a id="tema-53"></a>
+
 ### 12.4 Alternativas a la verificación completa
 
 Recorrer todos los i-nodos y bloques puede demorar el arranque e impedir el uso normal del sistema de archivos hasta que termine la verificación. Dos técnicas permiten reducir ese costo.
@@ -516,11 +691,15 @@ Recorrer todos los i-nodos y bloques puede demorar el arranque e impedir el uso 
 
 ---
 
+<a id="tema-54"></a>
+
 ## 13. Journaling
 
 Aunque los sistemas de archivos estructurados por log son una idea interesante, no se utilizan ampliamente, en parte por ser altamente incompatibles con los sistemas existentes. No obstante, su robustez ante fallos puede aplicarse fácilmente a sistemas de archivos convencionales. La idea básica es mantener un **log** de lo que el sistema de archivos va a hacer *antes* de hacerlo. De este modo, si el sistema crashea antes de completar el trabajo planeado, al reiniciar puede consultar el log para completar la tarea pendiente.
 
 Tales sistemas se llaman **sistemas de archivos con journaling** y son muy utilizados en la actualidad. El sistema **NTFS** de Microsoft y los sistemas **ext3** y **ReiserFS** de Linux utilizan este enfoque.
+
+<a id="tema-55"></a>
 
 ### 13.1 La naturaleza del problema: eliminación de un archivo
 
@@ -532,11 +711,15 @@ Consideremos una operación común: eliminar un archivo. En Unix, esto requiere 
 
 Si ocurre un crash en medio de la operación, podría quedar el archivo eliminado del directorio pero sin haberse liberado el i-nodo ni los bloques que ocupaba, dejando el sistema de archivos en un estado inconsistente.
 
+<a id="tema-56"></a>
+
 ### 13.2 Cómo funciona el Journaling
 
 Ante estos posibles fallos, el sistema escribe primero una entrada en el log listando las tres acciones a completar. Esta entrada se escribe directamente en el disco. Una vez confirmada la escritura, comienza la operación real. Solo cuando la tarea se completa por entero se elimina la entrada del log.
 
 En caso de que el sistema falle, al recuperarse el sistema de archivos verifica el log para detectar operaciones pendientes y, de haberlas, las ejecuta nuevamente.
+
+<a id="tema-57"></a>
 
 ### 13.3 Idempotencia
 
@@ -544,15 +727,21 @@ Para que el journaling funcione correctamente, las operaciones deben ser **idemp
 
 ---
 
+<a id="tema-58"></a>
+
 ## 14. Rendimiento del Sistema de Archivos
 
 El rendimiento depende de la tecnología del dispositivo, el tamaño de bloque, la planificación de E/S, las cachés del sistema operativo y de la controladora, y la competencia por los bloqueos del kernel. Además de reutilizar datos mediante la caché (sección 11), el sistema puede anticipar lecturas y elegir dónde ubicar los bloques.
+
+<a id="tema-59"></a>
 
 ### 14.1 Lectura anticipada de bloques
 
 La **lectura anticipada** (*read-ahead*) aprovecha los accesos secuenciales. Cuando un proceso pide el bloque `k` de un archivo, el sistema puede iniciar la lectura de `k + 1` si todavía no está en caché. Mientras el proceso trabaja con el bloque actual, el dispositivo puede traer el siguiente.
 
 Si los accesos son aleatorios, anticipar lecturas puede consumir ancho de banda y desplazar bloques útiles de la caché. Por eso, el sistema puede observar el patrón de acceso de cada archivo abierto y ajustar la cantidad de bloques que lee por adelantado.
+
+<a id="tema-60"></a>
 
 ### 14.2 Ubicación de los bloques en discos rígidos
 
@@ -563,11 +752,15 @@ En un disco rígido (HDD), antes de transferir los datos hay que posicionar el c
 
 Los SSD carecen de partes móviles, por lo que no tienen tiempos de posicionamiento del cabezal ni latencia rotacional. Aun así, el rendimiento puede variar entre accesos secuenciales y aleatorios.
 
+<a id="tema-61"></a>
+
 ### 14.3 Rendimiento y consistencia
 
 La escritura diferida mejora el rendimiento, pero deja cambios pendientes ante un fallo. Las *soft updates* ordenan las escrituras de metadatos según sus dependencias. El *journaling* agrega escrituras al registro, aunque puede hacerlas de forma secuencial y reducir el tiempo de recuperación. Al comparar estas técnicas importan tanto el costo durante el funcionamiento normal como el tiempo necesario para volver a operar después de un fallo.
 
 ---
+
+<a id="tema-62"></a>
 
 ## 15. LVM (Logical Volume Management)
 
@@ -603,6 +796,8 @@ vgdisplay
 lvdisplay
 ```
 
+<a id="tema-63"></a>
+
 ### 15.1 Cómo organizar los discos de un volumen redundante
 
 Un volumen lógico puede ocupar varios discos. Para saber qué pasa ante una falla hay que identificar **en qué discos físicos están los datos y la redundancia**. Dos particiones del mismo disco se pierden juntas si falla ese disco.
@@ -619,6 +814,8 @@ Con cuatro discos físicos de 1 TB, podemos construir cualquiera de estos arregl
 Para dibujar los bloques y comparar RAID 0+1 con RAID 10, ver la [sección 5.2 de E/S](./teo6-drivers-entrada-salida.md#52-redundancia-de-almacenamiento-raid).
 
 ---
+
+<a id="tema-64"></a>
 
 ## Resumen
 

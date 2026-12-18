@@ -4,6 +4,42 @@
 
 ---
 
+## Índice de temas
+
+- [1. Procesos](#tema-1)
+  - [1.1 Componentes de un Proceso en Memoria](#tema-2)
+  - [1.2 ¿Qué puede hacer un proceso?](#tema-3)
+- [2. Ciclo de vida de un proceso](#tema-4)
+  - [2.1 fork() y exec()](#tema-5)
+  - [2.2 Jerarquía de procesos](#tema-6)
+  - [2.3 Ejemplo: pstree](#tema-7)
+  - [2.4 Terminación](#tema-8)
+- [3. Estados e implementación de los procesos](#tema-9)
+  - [3.1 Los tres estados fundamentales](#tema-10)
+  - [3.2 El PCB (Process Control Block)](#tema-11)
+- [4. Planificación y uso de la CPU](#tema-12)
+  - [4.1 Multiprogramación y Conceptos Relacionados](#tema-13)
+  - [4.2 El Scheduler (Solo mención)](#tema-14)
+  - [4.3 Ejecutar en la CPU: el Quantum (Solo mención)](#tema-15)
+  - [4.4 Context Switch (Cambio de Contexto)](#tema-16)
+- [5. Entrada/Salida (E/S) y bloqueo](#tema-17)
+  - [5.1 Modos de E/S](#tema-18)
+  - [5.2 E/S Bloqueante vs No Bloqueante desde el código](#tema-19)
+- [6. Threads](#tema-20)
+  - [6.1 Uso de los threads](#tema-21)
+  - [6.2 Modelo clásico de threads](#tema-22)
+  - [6.3 Threads vs Procesos](#tema-23)
+- [7. Interfaz con el sistema operativo](#tema-24)
+  - [7.1 System Calls (Llamadas al Sistema)](#tema-25)
+  - [7.2 Señales (Signals)](#tema-26)
+  - [7.3 POSIX](#tema-27)
+- [Resumen](#tema-28)
+- [Referencias](#tema-29)
+
+---
+
+<a id="tema-1"></a>
+
 ## 1. Procesos
 
 Un **programa** es una secuencia de pasos escrita en algún lenguaje (C, Python, ensamblador, etc.) que eventualmente se compila en **código objeto** (lenguaje de máquina). Cuando ese programa se pone a ejecutar en la CPU, tenemos un **proceso**.
@@ -22,6 +58,8 @@ A cada proceso se le asigna un identificador numérico único llamado **PID** (P
 - **CPU virtual:** Conceptualmente, cada proceso tiene su propia CPU virtual y su propio flujo de control (*program counter* lógico).
 - **Realidad física:** Solo existe un *program counter* físico por núcleo. Al cambiar de proceso, el SO guarda el valor físico en el *program counter* lógico del proceso en memoria (en el PCB) y carga el del siguiente.
 
+<a id="tema-2"></a>
+
 ### 1.1 Componentes de un Proceso en Memoria
 
 Visto desde la memoria, un proceso está compuesto por:
@@ -34,6 +72,8 @@ Visto desde la memoria, un proceso está compuesto por:
 
 > Las variables locales se almacenan en el **stack**. El stack crece hacia abajo en la mayoría de las arquitecturas.
 
+<a id="tema-3"></a>
+
 ### 1.2 ¿Qué puede hacer un proceso?
 
 - **Terminar** (`exit()`)
@@ -43,6 +83,8 @@ Visto desde la memoria, un proceso está compuesto por:
 - **Realizar E/S** (entrada/salida a dispositivos)
 
 ---
+
+<a id="tema-4"></a>
 
 ## 2. Ciclo de vida de un proceso
 
@@ -57,6 +99,8 @@ Los sistemas operativos necesitan mecanismos para crear y terminar procesos. Cua
 4. Iniciación de un trabajo por lotes (batch job).
 
 Todas estas formas de crear procesos tienen en común que debe haber un proceso previo para poder crear nuevos, puede ser un proceso de usuario, un proceso del sistema invocado desde el teclado, etc. Pero para poder tener todo en marcha el primer proceso se construye manualmente (hard-crafted) cuando arranca el sistema.
+
+<a id="tema-5"></a>
 
 ### 2.1 fork() y exec()
 
@@ -85,6 +129,8 @@ Después de `fork()`, padre e hijo tienen espacios de direcciones separados. El 
   resumes       exit()
 ```
 
+<a id="tema-6"></a>
+
 ### 2.2 Jerarquía de procesos
 
 Todos los procesos están organizados **jerárquicamente**, como un árbol. Cuando el SO inicia, lanza un proceso raíz llamado **`init`** o **`systemd`** (PID = 1), un proceso tiene solo un padre.
@@ -92,6 +138,8 @@ Todos los procesos están organizados **jerárquicamente**, como un árbol. Cuan
 En UNIX, un proceso y todos sus hijos y descendientes forman juntos un grupo de procesos (process group), cuando el usuario envía una señal ya sea mediante el teclado con **CTRL-C** o mediante la **syscall** `kill` esta se entrega a cada proceso del grupo
 
 
+
+<a id="tema-7"></a>
 
 ### 2.3 Ejemplo: pstree
 
@@ -105,6 +153,8 @@ En UNIX, un proceso y todos sus hijos y descendientes forman juntos un grupo de 
 ```
 
 Cada proceso tiene un **padre** (PPID — Parent PID).
+
+<a id="tema-8"></a>
 
 ### 2.4 Terminación
 
@@ -140,6 +190,8 @@ Por convención:
 
 ---
 
+<a id="tema-9"></a>
+
 ## 3. Estados e implementación de los procesos
 
 Aunque cada proceso es una entidad independiente, con su propio program counter lógico y estado interno a menudo necesitan interactuar con otros procesos, las actividades de E/S dan origen al concepto de **estado de un proceso**. Consideremos el siguiente código para poder ilustrar mejor
@@ -149,6 +201,8 @@ cat capitulo1 capitulo2 capitulo3 | grep tree
 ```
 
 El primer proceso `cat` concatena y saca por pantalla tres archivos. El segundo proceso, que ejecuta `grep`, selecciona todas las líneas que contienen la palabra "tree", dependiendo de las velocidades relativas de los procesos puede pasar que `grep` esté listo antes para ser ejecutado que `cat`, de esta manera no tendría input, por lo tanto se bloquea, y se desbloquea en el momento que hay input disponible.
+
+<a id="tema-10"></a>
 
 ### 3.1 Los tres estados fundamentales
 
@@ -174,6 +228,8 @@ El primer proceso `cat` concatena y saca por pantalla tres archivos. El segundo 
 
 Lógicamente los dos primeros estados resultan similares. En ambos casos el proceso está dispuesto a ejecutarse, solo que en el segundo temporalmente no hay **CPU** disponible para el. El tercer estado es fundamentalmente diferente, ya que el proceso no puede ejecutarse incluso si la **CPU** está idle (no está haciendo nada).
 
+<a id="tema-11"></a>
+
 ### 3.2 El PCB (Process Control Block)
 
 Para la implementación de procesos, el sistema operativo mantiene una tabla (un array de structs) llamada **tabla de procesos**, con una entrada por proceso, la cual se conoce comúnmente como **Process Control Block (PCB)**. Esta contiene información importante sobre el estado del proceso, la cual es la siguiente:
@@ -198,7 +254,11 @@ Para la implementación de procesos, el sistema operativo mantiene una tabla (un
 
 ---
 
+<a id="tema-12"></a>
+
 ## 4. Planificación y uso de la CPU
+
+<a id="tema-13"></a>
 
 ### 4.1 Multiprogramación y Conceptos Relacionados
 
@@ -232,6 +292,8 @@ Observá durante un intervalo representativo cuántos hilos están ejecutándose
 
 La mejora es probable si los cinco están ocupados de forma sostenida y queda trabajo independiente listo para ejecutar. La fórmula anterior estima la utilización de **una sola CPU**.
 
+<a id="tema-14"></a>
+
 ### 4.2 El Scheduler (Solo mención)
 
 El **scheduler** (planificador) elige qué proceso listo pasa a ejecutar en la CPU.
@@ -239,6 +301,8 @@ El **scheduler** (planificador) elige qué proceso listo pasa a ejecutar en la C
 - Es parte fundamental del **kernel**
 - Su función: decidir a qué proceso le corresponde ejecutar en cada momento
 - Pocas cosas tienen mayor impacto en el rendimiento de un SO que su política de scheduling
+
+<a id="tema-15"></a>
 
 ### 4.3 Ejecutar en la CPU: el Quantum (Solo mención)
 
@@ -249,6 +313,8 @@ Opciones:
 - **Un "ratito" llamado quantum:** Los SO modernos usan esto.
 
 Los SO modernos implementan **preemption** (desalojo): cuando se acaba el quantum, le toca el turno al siguiente proceso. Esto se implementa colgándose de la **interrupción del clock** del hardware.
+
+<a id="tema-16"></a>
 
 ### 4.4 Context Switch (Cambio de Contexto)
 
@@ -284,11 +350,15 @@ Proceso P0          SO              Proceso P1
 
 ---
 
+<a id="tema-17"></a>
+
 ## 5. Entrada/Salida (E/S) y bloqueo
 
 Cuando una operación de E/S bloquea a un proceso, este vuelve al estado listo cuando la operación termina.
 
 La E/S es **muy lenta** comparada con la CPU. Quedarse esperando activamente (busy waiting) es un desperdicio de ciclos de CPU.
+
+<a id="tema-18"></a>
 
 ### 5.1 Modos de E/S
 
@@ -308,6 +378,8 @@ La E/S es **muy lenta** comparada con la CPU. Quedarse esperando activamente (bu
 - El hardware comunica que la E/S terminó mediante una **interrupción**
 - La interrupción es atendida por el SO, que "despierta al proceso" (lo mueve de BLOQUEADO a LISTO)
 - Permite la **multiprogramación** real
+
+<a id="tema-19"></a>
 
 ### 5.2 E/S Bloqueante vs No Bloqueante desde el código
 
@@ -335,9 +407,13 @@ if (resultado > 0 && FD_ISSET(fd, &lectura)) {
 ```
 ---
 
+<a id="tema-20"></a>
+
 ## 6. Threads
 
 En los sistemas tradicionales, cada proceso tiene un espacio de direcciones y un único thread. Sin embargo, en muchas situaciones resulta útil tener múltiples threads de control en el mismo espacio de direcciones ejecutándose en cuasiparalelo.
+
+<a id="tema-21"></a>
 
 ### 6.1 Uso de los threads
 
@@ -354,6 +430,8 @@ Como ambos threads comparten el espacio de direcciones, el de autoguardado puede
 Otro ejemplo donde los threads pueden resultar superiores a los procesos es para servidores. En un servidor web llegan requests de páginas todo el tiempo y la página solicitada se envía de vuelta al cliente, una forma de organizar el servidor puede ser poniendo un thread llamado **dispatcher**, lee la red de requests entrantes. Después de examinar el request entrante elige un worker thread inactivo y le entrega la request, el dispatcher despierta al worker, este resuelve la request y se bloque/duerme.
 
 Este esquema es superior a tener un proceso por cada request ya que los threads son más económicos que un proceso.
+
+<a id="tema-22"></a>
 
 ### 6.2 Modelo clásico de threads
 
@@ -406,6 +484,8 @@ Supongamos que dos threads comprueban si un búfer está lleno y, al verlo lleno
 
 En Linux, el proceso hijo que crea `fork()` arranca con un solo thread, el que llamó a `fork()`. El hijo recibe una copia del estado de la memoria del padre. Si otro thread tenía tomado un mutex, el hijo puede encontrarse con ese mutex bloqueado y el thread que podía liberarlo sigue en el padre. Por eso, después de `fork()` en un proceso con varios threads, el hijo solo puede llamar con seguridad a funciones *async-signal-safe* hasta ejecutar un nuevo programa con `execve()`. [Manual de `fork()`](https://man7.org/linux/man-pages/man2/fork.2.html)
 
+<a id="tema-23"></a>
+
 ### 6.3 Threads vs Procesos
 
 #### Proceso (concurrencia con varios procesos)
@@ -434,7 +514,11 @@ Proceso con 3 threads:
 
 ---
 
+<a id="tema-24"></a>
+
 ## 7. Interfaz con el sistema operativo
+
+<a id="tema-25"></a>
 
 ### 7.1 System Calls (Llamadas al Sistema)
 
@@ -509,6 +593,8 @@ En MacOS 10.3.3, Intel Core i7 (2012) 2.9 GHz, con 10.000.000 iteraciones:
 | Comunicación | `CreatePipe()`, `CreateFileMapping()` | `pipe()`, `shmget()`, `mmap()` |
 | Protección | `SetFileSecurity()` | `chmod()`, `umask()`, `chown()` |
 
+<a id="tema-26"></a>
+
 ### 7.2 Señales (Signals)
 
 Las **señales** son un mecanismo POSIX para notificar a un proceso la ocurrencia de un evento.
@@ -563,6 +649,8 @@ kill -9 1234    # SIGKILL al proceso con PID 1234
 kill -2 1234    # SIGINT (equivalente a Ctrl+C)
 ```
 
+<a id="tema-27"></a>
+
 ### 7.3 POSIX
 
 **POSIX** (Portable Operating System Interface, X = UNIX) es un estándar IEEE (1003.1/2008) que define una API portable entre sistemas tipo UNIX.
@@ -579,6 +667,8 @@ Sus **Core Services** incluyen:
 POSIX garantiza que un programa escrito para Linux compilará y funcionará en macOS, FreeBSD, y otros sistemas UNIX-like sin modificaciones (en teoría).
 
 ---
+
+<a id="tema-28"></a>
 
 ## Resumen
 
@@ -607,6 +697,8 @@ POSIX garantiza que un programa escrito para Linux compilará y funcionará en m
 | **POSIX** | Estándar que define interfaces para escribir programas portables entre sistemas compatibles |
 
 ---
+
+<a id="tema-29"></a>
 
 ## Referencias
 

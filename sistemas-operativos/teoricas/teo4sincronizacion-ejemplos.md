@@ -4,11 +4,46 @@
 
 ---
 
+## Índice de temas
+
+- [1. Siempre los mismos problemas](#tema-1)
+- [2. Turnos](#tema-2)
+- [3. Razonamiento en paralelo](#tema-3)
+- [4. Tipos de propiedades](#tema-4)
+  - [4.1 Safety (Seguridad)](#tema-5)
+  - [4.2 Liveness (Progreso)](#tema-6)
+  - [4.3 Fairness (Equidad)](#tema-7)
+- [5. Volvemos a turnos](#tema-8)
+  - [5.1 Demostración por el absurdo (Safety)](#tema-9)
+- [6. Rendezvous](#tema-10)
+- [7. Modelo de proceso](#tema-11)
+- [8. WAIT-FREEDOM](#tema-12)
+- [9. Rendezvous: solución](#tema-13)
+- [10. Formalizando](#tema-14)
+- [11. Livelock](#tema-15)
+- [12. Sección crítica de a M procesos (SCM)](#tema-16)
+- [13. Lectores/Escritores](#tema-17)
+  - [13.1 Solución con 2 semáforos y un contador](#tema-18)
+  - [13.2 Problema: inanición de escritores](#tema-19)
+- [14. Filósofos que cenan](#tema-20)
+  - [14.1 Solución naive con semáforos](#tema-21)
+  - [14.2 Resultado fundamental](#tema-22)
+- [15. El Barbero](#tema-23)
+  - [15.1 Solución](#tema-24)
+- [16. Ejercicio de final sobre un contador compartido](#tema-25)
+- [Resumen](#tema-26)
+
+---
+
+<a id="tema-1"></a>
+
 ## 1. Siempre los mismos problemas
 
 En muchas áreas de la computación hay problemas clásicos. Eso significa que aparecen un sinfín de veces bajo diferentes formas o apariencias, pero en esencia son los mismos problemas.
 
 En el caso de la sincronización entre procesos también sucede que muchos de estos problemas nos suelen inducir a "soluciones" incorrectas.
+
+<a id="tema-2"></a>
 
 ## 2. Turnos
 
@@ -53,6 +88,8 @@ Por ejemplo, con tres procesos, aunque $P_2$ llegue primero a su `wait()`, esper
 
 Ahora la pregunta del millón: ¿es correcto este programa?
 
+<a id="tema-3"></a>
+
 ## 3. Razonamiento en paralelo
 
 En el caso de los programas en paralelo, la noción de "correcto" deja de ser unívoca para transformarse en un conjunto de propiedades que se plantean sobre toda la ejecución.
@@ -62,17 +99,25 @@ La manera de lidiar con la corrección de este tipo de sistemas suele ser:
 * Plantear propiedades de **safety** (seguridad): que cosas malas, como los **deadlocks**, no sucedan.
 * Plantear propiedades de **progreso** (o **liveness**): que las cosas buenas eventualmente pasen.
 
+<a id="tema-4"></a>
+
 ## 4. Tipos de propiedades
 
 Un contraejemplo común para demostrar que no se cumple alguna de las propiedades es dar una sucesión de pasos que muestre una ejecución del sistema que viola cierta propiedad.
+
+<a id="tema-5"></a>
 
 ### 4.1 Safety (Seguridad)
 Garantiza que **"nada malo sucederá"** durante la ejecución. Si esta propiedad se viola, el error ocurre en un instante específico de la ejecución y es irremediable.
 * **Ejemplos:** Exclusión mutua (evitar que dos procesos entren a la misma sección crítica al mismo tiempo), evitar deadlocks, seguridad de memoria.
 
+<a id="tema-6"></a>
+
 ### 4.2 Liveness (Progreso)
 Hace referencia al conjunto de propiedades que un sistema debe satisfacer para garantizar que los procesos **avancen** en el tiempo (que "algo bueno eventualmente pase"). 
 * **Fallas de liveness:** Ciclos infinitos, espera activa (*busy wait*), inanición (*starvation*). Por lo general, se caracterizan por un bajo rendimiento y pobre capacidad de respuesta.
+
+<a id="tema-7"></a>
 
 ### 4.3 Fairness (Equidad)
 La intuición de esta propiedad es que los procesos reciban su turno con infinita frecuencia.
@@ -82,11 +127,15 @@ La intuición de esta propiedad es que los procesos reciban su turno con infinit
 
 ---
 
+<a id="tema-8"></a>
+
 ## 5. Volvemos a turnos
 
 Ahora, con nuestras nuevas herramientas, podemos argumentar si la solución propuesta es correcta.
 
 Primero formalicemos. Tenemos una serie de procesos ejecutando en simultáneo $P_i, i \in [0 \dots N-1]$ y cada proceso ejecuta una tarea $s_i$. Debemos asegurar la siguiente propiedad: las tareas $s_i$ se ejecutan en estricto orden: $s_0, s_1, \dots, s_{N-1}$.
+
+<a id="tema-9"></a>
 
 ### 5.1 Demostración por el absurdo (Safety)
 
@@ -101,6 +150,8 @@ Supongamos que **no** se cumple la propiedad de orden. Esto implica que existen 
 **Conclusión:** Hemos demostrado que $s_j$ debe ocurrir necesariamente antes que $s_k$. Esto contradice nuestra suposición inicial de que $s_k$ se ejecutaba antes que $s_j$. Al llegar a una contradicción, la premisa de que el orden puede violarse es falsa. Por lo tanto, la solución cumple con la propiedad de orden establecida.
 
 ---
+
+<a id="tema-10"></a>
 
 ## 6. Rendezvous
 
@@ -132,6 +183,8 @@ Con tres procesos, supongamos que $P_0$ y $P_1$ completan `a(i)` y se bloquean. 
 
 ---
 
+<a id="tema-11"></a>
+
 ## 7. Modelo de proceso
 
 Para demostrar formalmente propiedades, podemos modelar el ciclo de vida de un proceso basándonos en la formalización de Nancy Lynch (*Distributed Algorithms*):
@@ -154,6 +207,8 @@ Formalizando matemáticamente:
 * **Ejecución ($\tau$):** Es la secuencia infinita de estados y transiciones que describen el historial del sistema.
   $$\tau = \sigma_0 \xrightarrow{\ell} \sigma_1 \xrightarrow{\ell} \sigma_2 \dots$$
 
+<a id="tema-12"></a>
+
 ## 8. WAIT-FREEDOM
 
 Todo proceso que intenta acceder a la sección crítica, en algún momento lo logra, cada vez que lo intenta. A esta propiedad se la llama **WAIT-FREEDOM**:
@@ -163,6 +218,8 @@ $$
 $$
 
 En palabras simples, el sistema te garantiza matemáticamente que, en algún momento finito, vas a tener el recurso disponible. Nadie se queda tocando la puerta para siempre.
+
+<a id="tema-13"></a>
 
 ## 9. Rendezvous: solución
 
@@ -187,6 +244,8 @@ proc P(i) {
 
 Si llegan en orden $P_0$, $P_1$, $P_2$, el último emite la primera señal. El proceso que se desbloquea emite otra señal para que el que todavía espera también pueda pasar. El orden en que ejecutan `b(i)` puede variar, porque todos ya completaron `a(i)`.
 
+<a id="tema-14"></a>
+
 ## 10. Formalizando
 
 El modelo de Lynch puede ayudar a formalizar algunas propiedades:
@@ -202,6 +261,8 @@ Predicados auxiliares:
 * **Salir:**
   Def.: $OUT(i) \equiv i \in CRIT \Longrightarrow \Diamond i \in REM$
 
+<a id="tema-15"></a>
+
 ## 11. Livelock
 
 El primo olvidado del deadlock. Un conjunto de procesos está en **Livelock** si estos continuamente cambian su estado en respuesta a los cambios de estado de los otros, sin avanzar realmente.
@@ -209,6 +270,8 @@ El primo olvidado del deadlock. Un conjunto de procesos está en **Livelock** si
 A diferencia del deadlock (donde los procesos se bloquean sin hacer nada), en el Livelock los procesos están activos pero su actividad no produce progreso útil.
 
 **Ejemplo:** Queda poco espacio en disco. El proceso A detecta la situación y notifica al proceso B (bitácora del sistema). B registra el evento en disco, disminuye el espacio libre, lo que hace que A detecte la situación nuevamente y vuelva a notificar... indefinidamente.
+
+<a id="tema-16"></a>
 
 ## 12. Sección crítica de a M procesos (SCM)
 
@@ -236,6 +299,8 @@ proc P(i) {
 
 Cuando $M = 1$ se recupera el problema clásico de exclusión mutua.
 
+<a id="tema-17"></a>
+
 ## 13. Lectores/Escritores
 
 Problema clásico en bases de datos. Hay una variable compartida con dos tipos de acceso: los **escritores** necesitan acceso exclusivo (nadie más puede leer ni escribir), pero los **lectores** pueden leer simultáneamente entre sí.
@@ -247,6 +312,8 @@ $$
 $$
 
 Es decir: si hay un escritor en $CRIT$, nadie más puede estar en $CRIT$. La segunda condición es que si hay un lector en $CRIT$, todos los demás procesos en $CRIT$ también deben ser lectores.
+
+<a id="tema-18"></a>
 
 ### 13.1 Solución con 2 semáforos y un contador
 
@@ -284,9 +351,13 @@ proc reader(i) {
 
 El semáforo `rd` protege la variable `readers`. El primer lector que llega toma el semáforo `wr` bloqueando a los escritores; el último lector en salir lo libera.
 
+<a id="tema-19"></a>
+
 ### 13.2 Problema: inanición de escritores
 
 Esta solución **cumple SWMR** (safety) pero puede violar **STARVATION-FREEDOM**. Si siempre hay al menos un lector activo, los escritores nunca podrán acceder. Se dice que los lectores tienen prioridad implícita sobre los escritores. Por ejemplo, L1 empieza a leer y E1 pide escribir. Si L2 empieza a leer antes de que termine L1, y L3 entra antes de que termine L2, el contador puede mantenerse por encima de cero indefinidamente y E1 sigue esperando.
+
+<a id="tema-20"></a>
 
 ## 14. Filósofos que cenan
 
@@ -309,6 +380,8 @@ Las propiedades a satisfacer son:
 * **WAIT-FREEDOM:** No hay deadlock (liveness).
 * **STARVATION-FREEDOM:** No hay inanición (liveness).
 * **EAT:** Más de un filósofo puede estar comiendo a la vez, variante de **SCM** (liveness).
+
+<a id="tema-21"></a>
 
 ### 14.1 Solución naive con semáforos
 
@@ -337,9 +410,13 @@ Esta solución cumple **EXCL-FORK** pero falla en las demás propiedades. El pro
 | STARVATION-FREEDOM | NO |
 | EAT | NO |
 
+<a id="tema-22"></a>
+
 ### 14.2 Resultado fundamental
 
 Según Lynch (*Distributed Algorithms*, cap. 11), no existe ninguna solución simétrica al problema de los filósofos, es decir, no existe solución en la que todos los filósofos ejecuten exactamente el mismo código sin distinguirse de alguna manera.
+
+<a id="tema-23"></a>
 
 ## 15. El Barbero
 
@@ -347,6 +424,8 @@ En una peluquería hay un único peluquero y dos salas: una de espera con N sill
 
 * Cuando no hay clientes, el peluquero duerme.
 * Cuando entra un cliente, si no hay lugar en la sala de espera, se va; si el peluquero está dormido, lo despierta.
+
+<a id="tema-24"></a>
 
 ### 15.1 Solución
 
@@ -382,6 +461,8 @@ void proc Cliente() {
 
 El semáforo `un_cliente` sincroniza la llegada de un cliente con el peluquero dormido. El semáforo `siguiente` sincroniza el momento en el que el peluquero está listo para atender con el momento en el que el cliente pasa a la silla. El contador atómico `clientes` controla la capacidad de la sala de espera.
 
+<a id="tema-25"></a>
+
 ## 16. Ejercicio de final sobre un contador compartido
 
 Dos hilos ejecutan `contador++` una vez cada uno. El contador empieza en 7. Suponemos que el incremento se descompone en lectura, suma y escritura.
@@ -407,6 +488,8 @@ mutex.signal()
 El primer hilo escribe 8 antes de liberar el semáforo. El segundo lee 8 y escribe **9**, cualquiera sea el orden de entrada. Si el semáforo empezara en 0, ambos quedarían esperando porque ninguno podría alcanzar el primer `signal()`.
 
 ---
+
+<a id="tema-26"></a>
 
 ## Resumen
 
