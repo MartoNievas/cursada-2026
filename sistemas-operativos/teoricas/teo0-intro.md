@@ -22,6 +22,7 @@
 - [3. Modo Usuario vs. Modo Kernel](#tema-14)
   - [3.1 ¿Un proceso de root corre en modo kernel?](#tema-15)
 - [Resumen](#tema-16)
+- [Referencias](#referencias)
 
 ---
 
@@ -169,3 +170,11 @@ Por ejemplo, cuando un proceso pide abrir un archivo, la CPU entra en modo kerne
 | **Modo Kernel** | Nivel de privilegio de la CPU que permite ejecutar cualquier instrucción y acceder al hardware |
 | **Modo Usuario** | Nivel de privilegio restringido en el que corren los programas de usuario |
 | **System Call** | Mecanismo mediante el cual un proceso en modo usuario solicita un servicio al kernel |
+
+---
+
+<a id="referencias"></a>
+
+## Referencias
+
+- Sistemas Operativos, FCEyN, Universidad de Buenos Aires. Diapositivas de la teórica 0 sobre introducción a los sistemas operativos.

@@ -70,6 +70,7 @@
 - [15. LVM (Logical Volume Management)](#tema-62)
   - [15.1 Cómo organizar los discos de un volumen redundante](#tema-63)
 - [Resumen](#tema-64)
+- [Referencias](#referencias)
 
 ---
 
@@ -833,3 +834,12 @@ Para dibujar los bloques y comparar RAID 0+1 con RAID 10, ver la [sección 5.2 d
 | **fsck** | Verificación exhaustiva de consistencia del FS al arrancar tras un apagado anormal. |
 | **Journaling** | Registrar operaciones en un log antes de ejecutarlas, para poder recuperarse ante un crash. |
 | **LVM** | Capa de abstracción (PV, VG, LV) para administrar volúmenes lógicos con flexibilidad. |
+
+---
+
+<a id="referencias"></a>
+
+## Referencias
+
+- Sistemas Operativos, FCEyN, Universidad de Buenos Aires. Diapositivas de la teórica 7 sobre sistemas de archivos.
+- Andrew S. Tanenbaum y Herbert Bos. *Modern Operating Systems*, 5.ª edición, capítulos 4, «File Systems» y 10, «Case Study 1: Unix, Linux, and Android».

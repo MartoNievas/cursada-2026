@@ -55,6 +55,7 @@ Vamos de cabeza con esta última.
   - [6.4 Comparación: Segmentación vs. Paginación](#tema-32)
 - [7. API de administración de memoria en POSIX / C](#tema-33)
 - [Resumen](#tema-34)
+- [Referencias](#referencias)
 
 ---
 
@@ -606,3 +607,12 @@ Para poder operar de esta manera tenemos las funciones:
 | **Pinning** | Mantiene páginas en RAM, por ejemplo para impedir que se reutilice el marco de un búfer durante una transferencia DMA. |
 | **Segmentación** | Divide el espacio de direcciones en segmentos lógicos de tamaño variable. Cada dirección se expresa como un par (segmento, desplazamiento). |
 | **Segmentación paginada** | Divide los segmentos en páginas que pueden ocupar marcos físicos dispersos. |
+
+---
+
+<a id="referencias"></a>
+
+## Referencias
+
+- Sistemas Operativos, FCEyN, Universidad de Buenos Aires. Diapositivas de la teórica 5 sobre administración de memoria.
+- Andrew S. Tanenbaum y Herbert Bos. *Modern Operating Systems*, 5.ª edición, capítulo 3, «Memory Management».

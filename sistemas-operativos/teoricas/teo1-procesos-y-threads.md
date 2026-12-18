@@ -702,4 +702,5 @@ POSIX garantiza que un programa escrito para Linux compilará y funcionará en m
 
 ## Referencias
 
-- Andrew S. Tanenbaum. *Modern Operating Systems*, capítulos 1 y 2.
+- Sistemas Operativos, FCEyN, Universidad de Buenos Aires. Diapositivas de la teórica 1 sobre procesos, threads y API del sistema operativo.
+- Andrew S. Tanenbaum y Herbert Bos. *Modern Operating Systems*, 5.ª edición, capítulos 1, «Introduction» y 2, «Processes and Threads».

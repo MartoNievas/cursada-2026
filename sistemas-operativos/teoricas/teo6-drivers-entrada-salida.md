@@ -27,6 +27,7 @@
   - [5.1 Planificación de disco](#tema-20)
   - [5.2 Redundancia de almacenamiento (RAID)](#tema-21)
 - [Resumen](#tema-22)
+- [Referencias](#referencias)
 
 ---
 
@@ -525,3 +526,12 @@ Por ejemplo, con cuatro discos de 1 TB, RAID 0+1 y RAID 10 ofrecen 2 TB útiles,
 | **Scheduling de E/S** | Reordena la cola de solicitudes (FCFS, SSTF, SCAN) para minimizar el tiempo de búsqueda (*seek time*) en disco. |
 | **API del driver** | Conjunto de funciones (init, open, close, read, write, remove) que el driver expose al kernel. |
 | **RAID** | Arreglo redundante de discos que combina *striping* (rendimiento), *mirroring* y/o paridad (tolerancia a fallos). No reemplaza a los backups. |
+
+---
+
+<a id="referencias"></a>
+
+## Referencias
+
+- Sistemas Operativos, FCEyN, Universidad de Buenos Aires. Diapositivas de la teórica 6 sobre entrada/salida y drivers.
+- Andrew S. Tanenbaum y Herbert Bos. *Modern Operating Systems*, 5.ª edición, capítulo 5, «Input/Output».

@@ -52,7 +52,11 @@
 - [8. Malware y ataques](#tema-44)
   - [8.1 Tipos de malware](#tema-45)
   - [8.2 Vectores de infección y etapas de un ataque](#tema-46)
+- [9. Diseño de sistemas seguros — ejercicios tipo final](#disenio)
+  - [9.1 Acceso remoto sin contraseñas](#acceso-remoto)
+  - [9.2 Entrega de trabajos en un servidor UNIX](#entregas)
 - [Resumen](#tema-47)
+- [Referencias](#referencias)
 
 ---
 
@@ -661,6 +665,60 @@ Una firma válida permite verificar que se usó la clave correspondiente. Si el 
 
 ---
 
+<a id="disenio"></a>
+
+## 9. Diseño de sistemas seguros — ejercicios tipo final
+
+Para resolver una consigna de diseño, identificá **qué querés proteger, quién puede hacer qué y qué capacidades tiene el atacante**. Después explicá qué verifica el sistema antes de permitir cada operación. Justificá el diseño con un intento de ataque y mencioná un riesgo que siga presente.
+
+<a id="acceso-remoto"></a>
+
+### 9.1 Acceso remoto sin contraseñas
+
+**Consigna.** Diseñe un sistema de autenticación remota al sistema operativo mediante criptografía de clave pública y privada, sin utilizar contraseñas. Suponga que un atacante puede capturar y reenviar mensajes de la red. ¿Es más seguro que usar contraseñas? Justifique.
+
+**Respuesta modelo.** Usaría un mecanismo de desafío y respuesta con firmas digitales, similar al de SSH.
+
+1. **Registro.** El usuario genera un par de claves y conserva la privada. Un administrador verifica su identidad y registra la clave pública en la cuenta correspondiente. Si cualquiera pudiera registrar una clave para una cuenta ajena, podría hacerse pasar por su dueño.
+2. **Conexión.** El cliente verifica la identidad del servidor mediante una clave de servidor previamente conocida y establece un canal cifrado. Luego indica a qué cuenta desea acceder.
+3. **Desafío.** El servidor genera un valor aleatorio de un solo uso (*nonce*) y lo asocia a la sesión y a la cuenta solicitada.
+4. **Respuesta.** El cliente firma con su clave privada el desafío junto con el identificador de sesión y el nombre de la cuenta.
+5. **Verificación.** El servidor comprueba que el desafío siga vigente y verifica la firma con la clave pública registrada para esa cuenta. Si ambas comprobaciones pasan, invalida el desafío y permite el acceso con los permisos de la cuenta.
+
+**Justificación.** Una firma capturada en una sesión anterior no sirve para responder al nuevo desafío. Además, si un atacante obtiene una copia de las claves públicas del servidor, no puede usarlas para firmar como los usuarios. En cambio, una copia de los hashes de contraseñas permite probar candidatos fuera de línea, lo que pone en riesgo las contraseñas débiles.
+
+La ventaja depende de cómo se proteja la clave privada. Si un atacante consigue usarla, puede suplantar al usuario. Por eso el sistema debe permitir revocar la clave comprometida y registrar otra tras verificar la identidad del titular.
+
+**Repregunta.** ¿Alcanza con que el usuario firme siempre su nombre?
+
+No. Aunque el atacante no pueda crear una firma nueva, podría reenviar la firma capturada. El desafío permite comprobar que la respuesta se generó para el intento actual.
+
+<a id="entregas"></a>
+
+### 9.2 Entrega de trabajos en un servidor UNIX
+
+**Consigna.** Una cátedra recibe trabajos en un servidor UNIX. Cada alumno debe poder leer y modificar sus propias entregas, sin acceder a las ajenas. Los docentes deben poder leer todas las entregas, sin modificarlas. Diseñe una solución con usuarios, grupos y permisos. ¿Alcanza con proteger los archivos si todos pueden escribir en el directorio común?
+
+**Respuesta modelo.** Asumo una cuenta por alumno y un grupo `docentes` que solo incluye a los correctores. El administrador crea un directorio por alumno. Para la alumna Ana, los permisos serían los siguientes.
+
+| Recurso | Dueño | Grupo | Permisos |
+|---|---|---|---|
+| `/entregas` | `root` | `docentes` | `751` (`rwxr-x--x`) |
+| `/entregas/ana` | `ana` | `docentes` | `2750` (`rwxr-s---`) |
+| `/entregas/ana/tp.pdf` | `ana` | `docentes` | `640` (`rw-r-----`) |
+
+Ana puede atravesar el directorio común y crear archivos en su carpeta. Otro alumno que conozca la ruta no puede atravesar la carpeta de Ana. Los docentes pueden listar y recorrer las carpetas y leer los archivos. Al carecer de escritura sobre los archivos y sus directorios, tampoco pueden modificar, borrar ni reemplazar las entregas.
+
+El bit **setgid** de cada carpeta hace que en Linux los archivos nuevos hereden el grupo `docentes`. Si el programa crea archivos con modo solicitado `666`, una `umask` de `027` deja los permisos en `640`.
+
+**Repregunta.** Si todos pudieran escribir y atravesar un mismo directorio sin *sticky bit*, ¿podría otro alumno borrar un archivo de Ana aunque no pudiera leerlo?
+
+Sí. Para eliminar una entrada se comprueban los permisos de escritura y ejecución sobre el directorio que la contiene. Por eso importa proteger tanto el archivo como su directorio.
+
+**Límite del diseño.** Como dueña, Ana puede cambiar los permisos y quitarles la lectura a los docentes o concedérsela a otros alumnos. Si la política debe cumplirse incluso frente a alumnos que intenten eludirla, usaría un servicio de entregas con una cuenta propia. Solo el servicio podría acceder directamente al repositorio. En cada operación verificaría la identidad y permitiría a cada alumno leer y actualizar únicamente sus trabajos, y a los docentes solo leerlos.
+
+---
+
 <a id="tema-47"></a>
 
 ## Resumen
@@ -694,3 +752,12 @@ Una firma válida permite verificar que se usó la clave correspondiente. Si el 
 | **TOCTOU** | El recurso puede cambiar entre la comprobación de un permiso y el uso del recurso. Así, el programa podría usar un objeto distinto del que verificó. |
 | **Virus, gusano y troyano** | Un virus infecta un archivo anfitrión, un gusano se propaga de forma autónoma y un troyano se presenta como software legítimo. |
 | **Escalamiento de privilegios y movimiento lateral** | El primero permite obtener más permisos. El segundo consiste en pasar de un equipo comprometido a otros de la red. |
+
+---
+
+<a id="referencias"></a>
+
+## Referencias
+
+- Sistemas Operativos, FCEyN, Universidad de Buenos Aires. Diapositivas de la teórica 8 sobre seguridad.
+- Andrew S. Tanenbaum y Herbert Bos. *Modern Operating Systems*, 5.ª edición, capítulo 9, «Security».

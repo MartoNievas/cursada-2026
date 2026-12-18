@@ -29,6 +29,7 @@
   - [3.5 Mecanismos de hardware de los TEE](#tema-21)
   - [3.6 Ejercicio de final sobre una clave privada en un TEE](#tema-22)
   - [3.7 Atestación remota (Remote Attestation)](#tema-23)
+- [Referencias](#referencias)
 
 ---
 
@@ -361,3 +362,12 @@ Proceso  ◄── firma resultante ───  TEE
 3. Si la verificación es satisfactoria, el cliente puede entregar el secreto al entorno verificado.
 
 **Límite de la atestación.** Puede confirmar que se ejecuta la versión esperada de una aplicación. Esa versión todavía podría tener errores o aceptar solicitudes de firma indebidas. La atestación y la autorización de cada operación resuelven problemas distintos.
+
+---
+
+<a id="referencias"></a>
+
+## Referencias
+
+- Sistemas Operativos, FCEyN, Universidad de Buenos Aires. Diapositivas de la teórica 9 sobre virtualización y contenedores.
+- Andrew S. Tanenbaum y Herbert Bos. *Modern Operating Systems*, 5.ª edición, capítulo 7, «Virtualization and the Cloud».

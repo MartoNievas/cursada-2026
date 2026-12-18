@@ -17,6 +17,8 @@
 - [3. IPC por paso de mensajes](#tema-10)
   - [3.1 Modelo general](#tema-11)
   - [3.2 Ejemplos de IPC en Unix](#tema-12)
+- [4. Llamadas a procedimientos remotos (RPC)](#rpc)
+- [5. IPC en ambientes locales y remotos](#ipc-local-remota)
 - [Resumen](#tema-13)
 - [Referencias](#tema-14)
 
@@ -578,6 +580,51 @@ close(sock_fd);
 ```
 ---
 
+<a id="rpc"></a>
+
+## 4. Llamadas a procedimientos remotos (RPC)
+
+Una **RPC** (*Remote Procedure Call*) permite que un proceso invoque un procedimiento de otro proceso, generalmente en otra máquina, con una sintaxis similar a la de una llamada local. Por debajo, ambos procesos se comunican mediante **paso de mensajes**.
+
+### 4.1 ¿Cómo funciona una RPC sincrónica?
+
+Supongamos que un cliente llama a `consultarStock(42)` y el inventario está en un servidor.
+
+1. El cliente llama a una función local que representa al procedimiento remoto, el **stub del cliente**.
+2. El stub empaqueta el identificador de la operación y el argumento `42` en un mensaje (*marshalling*). El sistema de RPC envía el pedido y el hilo que hizo la llamada espera la respuesta.
+3. El **stub del servidor** desempaqueta los argumentos (*unmarshalling*) e invoca al procedimiento local que consulta el inventario.
+4. El procedimiento devuelve la cantidad disponible. El stub del servidor empaqueta el resultado y el sistema de RPC envía la respuesta.
+5. El stub del cliente desempaqueta el resultado y lo devuelve al programa que hizo la llamada.
+
+### 4.2 ¿Qué diferencias hay con una llamada local?
+
+- **Parámetros.** Un puntero del cliente identifica una dirección en su propio espacio virtual. Si el servidor necesita leer un arreglo, hay que transmitir sus elementos o acordar cómo acceder a ellos. Enviar solo la dirección no alcanza.
+- **Latencia.** Al tiempo de ejecución se suman la conversión de los datos y el viaje de ida y vuelta de los mensajes.
+- **Fallas parciales.** Si vence el tiempo de espera (*timeout*), el cliente puede desconocer si el servidor ejecutó el pedido. Por ejemplo, el servidor pudo haber descontado una unidad del stock y haberse perdido la respuesta. Reintentar el descuento podría duplicarlo. Una forma de evitarlo es identificar cada pedido y hacer que el servidor recuerde cuáles ya procesó.
+
+---
+
+<a id="ipc-local-remota"></a>
+
+## 5. IPC en ambientes locales y remotos
+
+En un **ambiente local**, los procesos se ejecutan en la misma máquina y pueden usar recursos de un mismo kernel. En un **ambiente remoto**, los procesos están en máquinas distintas y se comunican a través de una red.
+
+| Mecanismo | Local | Remoto | ¿Qué ofrece? |
+|---|---|---|---|
+| Memoria compartida POSIX | Sí | No | Una región de memoria común. Los procesos deben coordinar los accesos concurrentes. |
+| Pipe anónimo o FIFO | Sí | No | Un flujo unidireccional de bytes. Una FIFO permite que los procesos encuentren el canal por su nombre. |
+| Socket Unix | Sí | No | Comunicación entre procesos del mismo sistema mediante flujos de bytes o datagramas. |
+| Socket TCP/IP | Sí | Sí | Un flujo ordenado de bytes. La aplicación define dónde termina cada mensaje. |
+| Socket UDP/IP | Sí | Sí | Datagramas que conservan los límites de cada mensaje, sin garantía de entrega ni de orden. |
+| RPC | Sí | Sí | Invocación de operaciones mediante pedidos y respuestas. Puede implementarse sobre sockets. |
+
+**¿Cómo elegir?** Para conectar la salida de un comando con la entrada de otro en una misma máquina, alcanza con un pipe. Si dos procesos locales intercambian grandes volúmenes de datos, la memoria compartida puede ahorrar copias. Si el servicio debe funcionar también en otra máquina, se pueden usar sockets IP o una biblioteca de RPC que gestione el intercambio de mensajes.
+
+**Para el final.** El paso de mensajes sirve tanto para IPC local como remota. Por ejemplo, dos procesos pueden usar TCP en la misma máquina mediante la interfaz de *loopback* (`127.0.0.1` en IPv4). La diferencia entre sockets y RPC está en el nivel de abstracción. Con sockets, el programador maneja el envío y la recepción de datos. Con RPC, invoca un procedimiento.
+
+---
+
 <a id="tema-13"></a>
 
 ## Resumen
@@ -600,6 +647,8 @@ close(sock_fd);
 | **FIFO (pipe con nombre)** | Canal local con un flujo de bytes accesible por un nombre en el sistema de archivos |
 | **Socket Unix** | Extremo de comunicación local que puede transportar un flujo de bytes o datagramas |
 | **Socket TCP** | Extremo de comunicación local o en red que transporta un flujo bidireccional de bytes. La aplicación define los límites de sus mensajes |
+| **RPC** | Invoca un procedimiento en otro proceso mediante mensajes de pedido y respuesta |
+| **IPC local y remota** | Pipes, memoria compartida POSIX y sockets Unix son locales. Los sockets IP y las RPC también permiten comunicarse entre máquinas |
 
 ---
 
@@ -608,3 +657,4 @@ close(sock_fd);
 ## Referencias
 
 - Abraham Silberschatz, Peter B. Galvin y Greg Gagne. *Operating System Concepts*, capítulo 3.
+- Maarten van Steen y Andrew S. Tanenbaum. [*Distributed Systems*, 3.ª edición, sección 4.2, «Remote Procedure Call»](https://www.cs.nthu.edu.tw/~ychung/slides/CSC6032/Distributed_Systems_3rd-Edition.pdf#page=191).

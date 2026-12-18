@@ -37,7 +37,9 @@
 - [6. Deadlock, inanición y estrategias de resolución](#tema-29)
   - [6.1 Deadlock](#tema-30)
   - [6.2 Prevención y detección](#tema-31)
+  - [6.3 Inversión y herencia de prioridad](#inversion-de-prioridad)
 - [Resumen](#tema-32)
+- [Referencias](#referencias)
 
 ---
 
@@ -206,34 +208,85 @@ while(true) {
 
 ### 2.3 Soporte de hardware y TestAndSet
 
-> **Aclaración:** voy a llamar **HW** al hardware en algunas ocasiones.
+**Test and Set (TAS)** es una operación atómica de hardware que pone un lock en `true` y devuelve su **valor anterior**. Atómica significa que, para los demás procesadores, la lectura y la escritura ocurren como una sola operación indivisible.
 
-> **Nota:** Recordar de **AyOC** que una instrucción atómica es aquella que no puede ser interrumpida de ninguna manera. Esto vale incluso en sistemas multiprocesador.
+| Valor anterior | Valor que deja TAS | ¿Qué hace el hilo que llamó a TAS? |
+|---|---|---|
+| `false` (libre) | `true` | Adquirió el lock. Sale del bucle y entra en la sección crítica. |
+| `true` (ocupado) | `true` | Otro hilo tiene el lock. Sigue intentando. |
 
-Hasta ahora vimos soluciones esencialmente de software, que no usan directamente instrucciones de la arquitectura ni syscalls del SO para garantizar la exclusión mutua.
+#### ¿Por qué el while espera mientras TAS devuelve true?
 
-El **HW** suele proveer una instrucción que permite establecer atómicamente el valor de una variable en `1`. Esta instrucción se suele llamar `TestAndSet`: pone en `1` y devuelve el valor anterior, de manera atómica.
+En C11, `atomic_flag_test_and_set` implementa TAS. Si dos hilos intentan tomar el mismo lock libre, solo uno obtiene `false`. El otro ya encuentra el lock ocupado. Separar la lectura y la escritura en dos instrucciones comunes permitiría que ambos lo vieran libre.
 
 ```c
-bool test_and_set(bool *target) {
-    bool rv = *target;
-    *target = true;  // Es lo mismo que 1.
-    return rv;       // Valor anterior al cambio.
+#include <stdatomic.h>
+
+void tomar(atomic_flag *lock) {
+    while (atomic_flag_test_and_set(lock)) {
+        // Espera activa. El lock ya estaba ocupado.
+    }
+    // TAS devolvió false. Ahora tenemos el lock.
+}
+
+void liberar(atomic_flag *lock) {
+    atomic_flag_clear(lock);  // Vuelve a dejarlo en false.
 }
 ```
 
-Con esto, el algoritmo de exclusión mutua queda:
+#### ¿Para qué se usa TAS en un semáforo?
+
+Supongamos que hay una sola impresora. El **contador** indica cuántas impresoras están disponibles. El **lock interno** protege la consulta y la modificación del contador. Sin ese lock, dos hilos podrían observar que queda una impresora antes de que alguno descuente su permiso.
+
+Este ejemplo usa espera activa y cuenta únicamente los permisos disponibles. El código continúa el ejemplo anterior.
 
 ```c
-do {
-    while(test_and_set(&lock));
-        /* Sección crítica */
+typedef struct {
+    int disponibles;
+    atomic_flag lock;
+} Semaforo;
 
-    lock = false;
+Semaforo impresoras = { .disponibles = 1, .lock = ATOMIC_FLAG_INIT };
 
-        /* Sección restante */
-} while(true);
+void sem_wait_activo(Semaforo *s) {
+    for (;;) {
+        tomar(&s->lock);
+        if (s->disponibles > 0) {
+            s->disponibles--;
+            liberar(&s->lock);
+            return;  // Ya tenemos un permiso para imprimir.
+        }
+        liberar(&s->lock);  // Dejar que otro hilo devuelva un permiso.
+    }
+}
+
+void sem_signal(Semaforo *s) {
+    tomar(&s->lock);
+    s->disponibles++;
+    liberar(&s->lock);
+}
 ```
+
+Cada hilo ejecuta esta secuencia para imprimir:
+
+```c
+sem_wait_activo(&impresoras);  // Reservar una impresora.
+imprimir();                    // El lock interno ya está libre.
+sem_signal(&impresoras);       // Devolver el permiso.
+```
+
+| Paso | Acción | Permisos al terminar el paso |
+|---|---|---|
+| 1 | P1 toma el lock, reserva la impresora y libera el lock. Empieza a imprimir. | 0 |
+| 2 | P2 toma el lock, ve que no quedan permisos, lo libera y vuelve a intentar. | 0 |
+| 3 | P1 termina de imprimir y ejecuta `sem_signal`. Toma el lock, incrementa el contador y lo libera. | 1 |
+| 4 | P2 toma el lock, reserva la impresora y libera el lock. Empieza a imprimir. | 0 |
+
+**¿Qué pasaría si P2 esperara con el lock tomado en el paso 2?** P1 nunca podría adquirirlo para incrementar el contador. P2 quedaría esperando un permiso que él mismo impide devolver.
+
+**Para el final.** TAS protege el estado interno del semáforo. El semáforo controla el acceso al recurso. Si hubiera dos impresoras, dos hilos podrían imprimir al mismo tiempo, aunque solo uno por vez podría actualizar el contador.
+
+En un semáforo bloqueante también se protege la cola de espera. Cuando faltan permisos, el SO debe coordinar el encolado, la liberación del lock y el bloqueo para evitar perder un despertar. La sección 3.1 explica el problema con `sleep()` y `wakeup()`.
 
 <a id="tema-11"></a>
 
@@ -285,9 +338,11 @@ int donar(int donacion) {
 }
 ```
 
-El problema del TASLock es el **busy waiting**: el ciclo interno consume muchísima CPU y perjudica al resto de los procesos.
+#### TAS y TTAS — invalidaciones de caché y tráfico de coherencia
 
-**TTASLock (local spinning).** Una mejora al TASLock es probar antes de ejecutar el `testAndSet()`, técnica llamada *local spinning*:
+**TASLock.** Cada intento de adquirir el lock ejecuta una operación de lectura y escritura, incluso cuando vuelve a escribir `true` sobre `true`. En un multiprocesador con un protocolo de coherencia por invalidación, el núcleo necesita acceso exclusivo a la línea de caché que contiene el lock. Si varios núcleos compiten, la línea puede pasar de un núcleo a otro e invalidar las copias de los demás en cada transferencia. Esto genera tráfico de coherencia en el bus o la interconexión.
+
+**TTASLock (Test and Test and Set).** Antes de ejecutar `testAndSet()`, cada hilo consulta el lock con una lectura atómica. Mientras siga ocupado, varios núcleos pueden leer sus copias locales de la misma línea de caché sin invalidarlas entre sí. Esta técnica se llama *local spinning*.
 
 ```c
 void lock() {
@@ -297,15 +352,17 @@ void lock() {
     }
 }
 
-void unlock() { mutex.set(false); }
+void unlock() { mtx.set(false); }
 ```
 
-Mientras el lock está tomado, el proceso lee desde su caché local en lugar de ejecutar `testAndSet()` repetidamente sobre el bus. Cuando alguien hace `unlock()` hay un *cache miss*, pero el overhead general es significativamente menor.
+**¿Por qué hace falta el segundo test?** Cuando el dueño libera el lock, su escritura invalida las copias de los demás núcleos. Dos hilos podrían leer `false` antes de que alguno tome el lock. Solo uno consigue que `testAndSet()` devuelva `false`. El otro vuelve a esperar.
+
+**Para el final.** TTAS reduce las invalidaciones de caché y el tráfico de coherencia mientras el lock está ocupado. Mantiene la espera activa y, al liberarse el lock, varios hilos todavía pueden competir por adquirirlo a la vez.
 
 | Lock | Comportamiento con muchos threads |
 |------|----------------------------------|
-| **TASLock** | Tiempo crece exponencialmente |
-| **TTASLock** | Tiempo crece más suavemente |
+| **TASLock** | Los intentos de escritura compiten por la línea de caché durante toda la espera. |
+| **TTASLock** | Las lecturas se atienden normalmente desde la caché local. La competencia por escribir se concentra al liberarse el lock. |
 | **IdealLock** | Tiempo constante (sin overhead) |
 
 **Otras operaciones atómicas.** El hardware también provee registros *Read-Modify-Write* atómicos:
@@ -726,11 +783,43 @@ Existen dos grandes estrategias para lidiar con ellos:
 **Prevención:**
 - Patrones de diseño y reglas de programación.
 - Uso correcto de prioridades.
-- Protocolos como *Priority Inheritance* (herencia de prioridades).
+- Protocolos como la [herencia de prioridad](#inversion-de-prioridad) para limitar la inversión de prioridad.
 
 **Detección:**
 - Análisis estático o dinámico de programas.
 - En tiempo de ejecución: de forma preventiva (antes que ocurra) o mediante recuperación (*deadlock recovery*).
+
+---
+
+<a id="inversion-de-prioridad"></a>
+
+### 6.3 Inversión y herencia de prioridad
+
+La **inversión de prioridad** (*priority inversion*) ocurre cuando un proceso de alta prioridad queda bloqueado porque necesita un recurso que tiene otro de menor prioridad. El problema se agrava si un tercer proceso de prioridad intermedia impide que el dueño del recurso ejecute y lo libere.
+
+#### Ejemplo con tres procesos
+
+Supongamos una sola CPU y planificación por prioridades con desalojo (*preemptive*). P1 tiene prioridad alta, P2 media y P3 baja. Solo P1 y P3 usan el mutex M.
+
+| Paso | ¿Qué ocurre? | ¿Quién queda ejecutando? |
+|---|---|---|
+| 1 | P3 es el único proceso listo. Adquiere M y entra en su sección crítica. | P3 |
+| 2 | P1 pasa a listo, desaloja a P3 e intenta adquirir M. Como M está ocupado, P1 se bloquea. | P3 |
+| 3 | P2 pasa a listo y desaloja a P3 porque tiene mayor prioridad que él. | P2 |
+| 4 | P2 termina. P3 retoma su sección crítica y libera M. P1 se desbloquea y desaloja a P3. | P1 |
+
+**¿Dónde se ve la inversión?** En el paso 3, P2 retrasa a P1 aunque tiene menor prioridad y ni siquiera usa M. El scheduler elige a P2 porque P1 está bloqueado y, entre los procesos listos, P2 tiene mayor prioridad que P3. Si siguen llegando procesos de prioridad intermedia, la espera de P1 puede prolongarse indefinidamente.
+
+#### ¿Cómo se limita la espera?
+
+Con **herencia de prioridad** (*priority inheritance*), cuando P1 se bloquea en el paso 2, P3 hereda temporalmente la prioridad de P1. Así, cuando P2 pasa a listo, no puede desalojar a P3. Al liberar M, P3 recupera su prioridad original y P1 puede continuar.
+
+P1 todavía debe esperar a que P3 termine su sección crítica. La herencia evita que P2 prolongue esa espera.
+
+#### ¿En qué se diferencia del aging?
+
+- **Aging.** Para combatir la inanición, aumenta gradualmente la prioridad de un proceso que lleva mucho tiempo esperando en la cola de listos.
+- **Herencia de prioridad.** Eleva la prioridad del dueño del mutex en cuanto un proceso de mayor prioridad queda bloqueado por ese mutex. En el ejemplo, se eleva la prioridad de P3 aunque quien necesita avanzar es P1.
 
 ---
 
@@ -753,9 +842,20 @@ Existen dos grandes estrategias para lidiar con ellos:
 | **Mutex** | Lock para exclusión mutua. Puede implementarse con un semáforo binario inicializado en `1`. |
 | **Deadlock** | Dos o más procesos bloqueados mutuamente de forma indefinida. |
 | **Starvation** | Un proceso nunca ejecuta por falta de recursos. |
+| **Inversión de prioridad** | Un proceso de alta prioridad queda bloqueado por un recurso en manos de otro de menor prioridad. |
+| **Herencia de prioridad** | El dueño del mutex hereda temporalmente la prioridad del proceso de mayor prioridad que espera por él. |
 | **Condiciones de Coffman** | Las 4 condiciones necesarias para que exista un deadlock. |
 | **Mutex reentrante** | Lock que permite ser adquirido múltiples veces por el mismo proceso. |
 | **Solución de Peterson** | Algoritmo de exclusión mutua para dos procesos que usa indicadores de intención y una variable de turno. |
 | **Pérdida de una notificación** | Una señal llega antes de que el proceso que la necesita se bloquee y se pierde. |
 | **Monitor** | Abstracción que agrupa estado y operaciones que se ejecutan con exclusión mutua. |
 | **Variable de condición** | Permite suspender un proceso dentro de un monitor y reanudarlo con una señal. |
+
+---
+
+<a id="referencias"></a>
+
+## Referencias
+
+- Sistemas Operativos, FCEyN, Universidad de Buenos Aires. Diapositivas de la teórica 4 sobre sincronización entre procesos.
+- Andrew S. Tanenbaum y Herbert Bos. *Modern Operating Systems*, 5.ª edición, capítulos 2, «Processes and Threads» y 6, «Deadlocks».

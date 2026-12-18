@@ -32,6 +32,7 @@
   - [15.1 Solución](#tema-24)
 - [16. Ejercicio de final sobre un contador compartido](#tema-25)
 - [Resumen](#tema-26)
+- [Referencias](#referencias)
 
 ---
 
@@ -507,3 +508,12 @@ Hasta ahora vimos problemas clásicos de sincronización, las propiedades que de
 | **Lectores/Escritores (SWMR)** | Un escritor requiere exclusión total; varios lectores pueden coexistir. |
 | **Filósofos que cenan** | Problema clásico de deadlock por espera circular de recursos (tenedores). |
 | **El Barbero** | Problema clásico de sincronización productor-consumidor con capacidad limitada. |
+
+---
+
+<a id="referencias"></a>
+
+## Referencias
+
+- Sistemas Operativos, FCEyN, Universidad de Buenos Aires. Diapositivas de la teórica 4 sobre sincronización entre procesos.
+- Andrew S. Tanenbaum y Herbert Bos. *Modern Operating Systems*, 5.ª edición, capítulos 2, «Processes and Threads» y 6, «Deadlocks».

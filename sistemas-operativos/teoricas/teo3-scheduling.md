@@ -835,4 +835,5 @@ Para comparar algoritmos usaremos:
 
 ## Referencias
 
-- Andrew S. Tanenbaum y Herbert Bos. *Modern Operating Systems*, 5.ª edición, capítulo 2, sección 2.5.
+- Sistemas Operativos, FCEyN, Universidad de Buenos Aires. Diapositivas de la teórica 3 sobre planificación de procesos.
+- Andrew S. Tanenbaum y Herbert Bos. *Modern Operating Systems*, 5.ª edición, capítulo 2, «Processes and Threads», sección 2.5.
